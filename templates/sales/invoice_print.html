@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice - {{ invoice.invoice_number }}</title>
+    <style>
+        @page { margin: 20mm 15mm; }
+        body { font-family: 'Arial', sans-serif; font-size: 14px; max-width: 210mm; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #000; padding-bottom: 20px; }
+        .header h1 { font-size: 24px; margin-bottom: 5px; }
+        .invoice-title { text-align: center; font-size: 18px; font-weight: bold; margin: 20px 0; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        th { background: #f0f0f0; padding: 10px; text-align: left; border: 1px solid #ddd; }
+        td { padding: 8px 10px; border: 1px solid #ddd; }
+        .right { text-align: right; }
+        .total-row td { font-weight: bold; font-size: 16px; }
+        .footer { margin-top: 50px; }
+        .signature { margin-top: 30px; }
+        .signature div { display: inline-block; width: 45%; margin-right: 5%; }
+        @media print {
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>BE MEDICS</h1>
+        <p>{{ invoice.branch.name }} | {{ invoice.branch.phone }} | {{ invoice.branch.email }}</p>
+        <p>{{ invoice.branch.location }}</p>
+    </div>
+
+    {% if invoice.is_proforma %}
+    <div class="invoice-title" style="color: #666;">PROFORMA INVOICE</div>
+    {% else %}
+    <div class="invoice-title">INVOICE</div>
+    {% endif %}
+
+    <table style="width:100%; border:none;">
+        <tr>
+            <td style="border:none;"><strong>Invoice No:</strong> {{ invoice.invoice_number }}</td>
+            <td style="border:none; text-align:right;"><strong>Date:</strong> {{ invoice.issue_date|date:"d M Y" }}</td>
+        </tr>
+        <tr>
+            <td style="border:none;"><strong>Customer:</strong> {{ invoice.customer.name }}</td>
+            <td style="border:none; text-align:right;"><strong>Due Date:</strong> {{ invoice.due_date|date:"d M Y" }}</td>
+        </tr>
+        <tr>
+            <td style="border:none;" colspan="2">{{ invoice.customer.phone }} | {{ invoice.customer.email }}</td>
+        </tr>
+    </table>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width:50px;">#</th>
+                <th>Description</th>
+                <th style="width:80px;">Qty</th>
+                <th style="width:100px;">Price</th>
+                <th style="width:100px;">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>1</td>
+                <td>Medical supplies as per agreement</td>
+                <td class="right">1</td>
+                <td class="right">{{ invoice.total|floatformat:2 }}</td>
+                <td class="right">{{ invoice.total|floatformat:2 }}</td>
+            </tr>
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="4" style="text-align:right;"><strong>Subtotal:</strong></td>
+                <td class="right">{{ invoice.subtotal|floatformat:2 }}</td>
+            </tr>
+            {% if invoice.discount > 0 %}
+            <tr>
+                <td colspan="4" style="text-align:right;"><strong>Discount:</strong></td>
+                <td class="right">-{{ invoice.discount|floatformat:2 }}</td>
+            </tr>
+            {% endif %}
+            <tr class="total-row">
+                <td colspan="4" style="text-align:right;"><strong>TOTAL:</strong></td>
+                <td class="right"><strong>KES {{ invoice.total|floatformat:2 }}</strong></td>
+            </tr>
+            <tr>
+                <td colspan="4" style="text-align:right;">Paid:</td>
+                <td class="right">{{ invoice.paid_amount|floatformat:2 }}</td>
+            </tr>
+            <tr>
+                <td colspan="4" style="text-align:right;"><strong>Balance Due:</strong></td>
+                <td class="right"><strong>KES {{ invoice.balance|floatformat:2 }}</strong></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    {% if invoice.notes %}
+    <p><strong>Notes:</strong> {{ invoice.notes }}</p>
+    {% endif %}
+
+    <p><strong>Status:</strong> {{ invoice.get_status_display }}</p>
+
+    <div class="signature">
+        <div>
+            <p>_________________________</p>
+            <p>Authorized Signature</p>
+        </div>
+        <div style="text-align:right;">
+            <p>_________________________</p>
+            <p>Customer Signature</p>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p><strong>Payment Terms:</strong> Payment due within {{ invoice.due_date|timeuntil:invoice.issue_date }} of issue.</p>
+        <p><strong>Bank:</strong> Be Medics Business Account | Bank: Equity | Acc: 1234567890</p>
+        <p><strong>M-Pesa Paybill:</strong> 123456 | Account: {{ invoice.invoice_number }}</p>
+    </div>
+
+    <div class="no-print" style="text-align:center; margin-top:30px;">
+        <button onclick="window.print()" style="padding:10px 30px; font-size:16px;">??? Print</button>
+        <button onclick="window.close()" style="padding:10px 30px; font-size:16px;">Close</button>
+    </div>
+</body>
+</html>

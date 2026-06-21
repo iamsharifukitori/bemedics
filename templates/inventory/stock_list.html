@@ -1,0 +1,81 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Stock - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="fw-bold mb-0"><i class="bi bi-boxes me-2"></i>Stock Batches</h5>
+        <a href="{% url 'inventory:batch_add' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Add Batch</a>
+    </div>
+
+    <!-- Stats -->
+    <div class="row g-2 mb-3">
+        <div class="col-4">
+            <div class="card bg-primary text-white text-center py-2">
+                <div class="stat-value">{{ total_stock }}</div>
+                <div class="stat-label">Total Items</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="card bg-danger text-white text-center py-2">
+                <div class="stat-value">{{ expired }}</div>
+                <div class="stat-label">Expired</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="card bg-warning text-dark text-center py-2">
+                <div class="stat-value">{{ expiring_soon }}</div>
+                <div class="stat-label">Expiring Soon</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search -->
+    <form class="mb-2">
+        <div class="input-group input-group-sm">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="text" name="q" class="form-control" placeholder="Search product or batch...">
+            <button class="btn btn-outline-primary">Search</button>
+        </div>
+    </form>
+
+    <!-- Stock Table (mobile = list view) -->
+    <div class="list-group mb-3">
+        {% for stock in stocks %}
+        <div class="list-group-item list-group-item-action p-2">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <strong>{{ stock.product.name }}</strong>
+                    <small class="d-block text-muted">Batch: {{ stock.batch_number }} | {{ stock.branch.name }}</small>
+                </div>
+                <div class="text-end">
+                    <span class="fw-bold d-block">{{ stock.quantity }} pcs</span>
+                    <small class="text-muted">@ KES {{ stock.purchase_price|floatformat:0 }}</small>
+                </div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-1">
+                <div>
+                    {% if stock.is_expired %}
+                    <span class="badge bg-danger">EXPIRED</span>
+                    {% elif stock.is_expiring_soon %}
+                    <span class="badge bg-warning text-dark">{{ stock.days_to_expiry }} days left</span>
+                    {% else %}
+                    <span class="badge bg-success">{{ stock.expiry_date|date:"d M Y" }}</span>
+                    {% endif %}
+                </div>
+                <a href="{% url 'inventory:batch_edit' stock.pk %}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-pencil"></i>
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <div class="text-center py-4 text-muted">
+            <i class="bi bi-boxes" style="font-size:3rem;"></i>
+            <p class="mt-2">No stock found</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

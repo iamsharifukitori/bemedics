@@ -1,0 +1,34 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}{{ customer.name }} Invoices - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <h5 class="fw-bold mb-3"><i class="bi bi-file-earmark-text me-2"></i>{{ customer.name }} - Invoices</h5>
+    <p class="text-muted">Current Balance: <strong class="text-{% if customer.current_balance > 0 %}danger{% else %}success{% endif %}">KES {{ customer.current_balance|floatformat:0 }}</strong></p>
+
+    <div class="list-group mb-3">
+        {% for inv in invoices %}
+        <a href="{% url 'sales:invoice_detail' inv.pk %}" class="list-group-item list-group-item-action p-2">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <strong>{{ inv.invoice_number }}</strong>
+                    <small class="d-block text-muted">{{ inv.issue_date|date:"d M Y" }}</small>
+                </div>
+                <div class="text-end">
+                    <span class="fw-bold d-block">KES {{ inv.total|floatformat:0 }}</span>
+                    <span class="badge bg-{% if inv.status == 'paid' %}success{% elif inv.status == 'overdue' %}danger{% elif inv.status == 'unpaid' %}warning text-dark{% endif %}">
+                        {{ inv.get_status_display }}
+                    </span>
+                </div>
+            </div>
+        </a>
+        {% empty %}
+        <div class="text-center py-4 text-muted">No invoices for this customer</div>
+        {% endfor %}
+    </div>
+    
+    <a href="{% url 'customers:customer_list' %}" class="btn btn-outline-secondary w-100">? Back</a>
+</div>
+{% endblock %}

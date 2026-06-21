@@ -1,0 +1,44 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Sales - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-receipt me-2"></i>Sales History</h5>
+        <a href="{% url 'sales:pos' %}" class="btn btn-success btn-sm"><i class="bi bi-cart-plus"></i> New Sale</a>
+    </div>
+
+    <div class="list-group mb-3">
+        {% for sale in sales %}
+        <a href="{% url 'sales:sale_detail' sale.pk %}" class="list-group-item list-group-item-action p-2">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <strong>{{ sale.receipt_number }}</strong>
+                    <small class="d-block text-muted">{{ sale.sale_date|date:"d M Y H:i" }}</small>
+                </div>
+                <div class="text-end">
+                    <span class="fw-bold text-primary d-block">KES {{ sale.total|floatformat:0 }}</span>
+                    <small class="text-muted">{{ sale.cashier.get_full_name|default:sale.cashier.username }}</small>
+                </div>
+            </div>
+            <div class="d-flex gap-1 mt-1">
+                <span class="badge bg-info">{{ sale.branch.name }}</span>
+                {% if sale.is_credit_sale %}
+                <span class="badge bg-warning text-dark">Credit</span>
+                {% endif %}
+                {% if sale.is_invoiced %}
+                <span class="badge bg-success">Invoiced</span>
+                {% endif %}
+            </div>
+        </a>
+        {% empty %}
+        <div class="text-center py-4 text-muted">
+            <i class="bi bi-receipt" style="font-size:3rem;"></i>
+            <p class="mt-2">No sales yet</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

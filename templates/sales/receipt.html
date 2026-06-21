@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt - {{ sale.receipt_number }}</title>
+    <style>
+        @page { margin: 0; size: 80mm auto; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Courier New', monospace; font-size: 12px; width: 72mm; margin: 0 auto; padding: 5px; }
+        .center { text-align: center; }
+        .right { text-align: right; }
+        .line { border-top: 1px dashed #000; margin: 5px 0; }
+        .double-line { border-top: 2px solid #000; margin: 5px 0; }
+        table { width: 100%; border-collapse: collapse; }
+        td { padding: 2px 0; }
+        .item-qty { text-align: center; width: 30px; }
+        .item-name { }
+        .item-price { text-align: right; }
+        .total-row td { font-weight: bold; font-size: 14px; padding-top: 5px; }
+        .payment-row td { padding: 2px 0; }
+        .footer { text-align: center; font-size: 10px; margin-top: 10px; border-top: 1px dashed #000; padding-top: 5px; }
+        @media print { 
+            body { width: 72mm; }
+            .no-print { display: none; }
+        }
+        .header { text-align: center; margin-bottom: 10px; }
+        .header h2 { font-size: 16px; margin-bottom: 5px; }
+        .header p { font-size: 10px; }
+    </style>
+</head>
+<body onload="window.print()">
+    <div class="header">
+        <h2>?? BE MEDICS</h2>
+        <p>Medical & Cosmetics POS</p>
+        <p>{{ sale.branch.name }}</p>
+        <p>Tel: {{ sale.branch.phone }}</p>
+        <p class="line"></p>
+        <p>Receipt: <strong>{{ sale.receipt_number }}</strong></p>
+        <p>{{ sale.sale_date|date:"d/m/Y H:i:s" }}</p>
+        <p>Cashier: {{ sale.cashier.get_full_name|default:sale.cashier.username }}</p>
+        {% if sale.customer %}
+        <p>Customer: {{ sale.customer.name }}</p>
+        {% endif %}
+    </div>
+
+    <div class="line"></div>
+
+    <table>
+        <tr>
+            <td class="item-qty">Qty</td>
+            <td class="item-name">Item</td>
+            <td class="item-price">Price</td>
+            <td class="item-price">Total</td>
+        </tr>
+        {% for item in sale.items.all %}
+        <tr>
+            <td class="item-qty">{{ item.quantity }}</td>
+            <td class="item-name">{{ item.product.name|truncatechars:20 }}</td>
+            <td class="item-price">{{ item.price|floatformat:2 }}</td>
+            <td class="item-price">{{ item.subtotal|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <div class="line"></div>
+
+    <table>
+        <tr>
+            <td>Subtotal:</td>
+            <td class="right">{{ sale.subtotal|floatformat:2 }}</td>
+        </tr>
+        {% if sale.discount > 0 %}
+        <tr>
+            <td>Discount:</td>
+            <td class="right">-{{ sale.discount|floatformat:2 }}</td>
+        </tr>
+        {% endif %}
+        <tr class="total-row">
+            <td>TOTAL:</td>
+            <td class="right">KES {{ sale.total|floatformat:2 }}</td>
+        </tr>
+    </table>
+
+    <div class="line"></div>
+
+    <h4 style="text-align:center; margin:5px 0;">PAYMENTS</h4>
+    <table>
+        {% for payment in sale.payments.all %}
+        <tr>
+            <td>{{ payment.get_method_display }}</td>
+            <td class="right">{{ payment.amount|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <div class="double-line"></div>
+
+    <div class="footer">
+        <p>Thank you for your patronage!</p>
+        <p>Items sold are non-returnable</p>
+        <p>For any queries: {{ sale.branch.phone }}</p>
+        <p class="line"></p>
+        <p>?? Be Medics - Your Health Partner ??</p>
+    </div>
+
+    <div class="no-print" style="text-align:center; margin-top:20px;">
+        <button onclick="window.close()" style="padding:10px 20px;">Close</button>
+        <button onclick="window.print()" style="padding:10px 20px;">Print Again</button>
+    </div>
+</body>
+</html>

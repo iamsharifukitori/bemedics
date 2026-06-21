@@ -1,0 +1,58 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Monthly Sales - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <h5 class="fw-bold mb-3"><i class="bi bi-calendar-month me-2"></i>Monthly Sales - {{ month }}</h5>
+
+    <div class="row g-2 mb-3">
+        <div class="col-4">
+            <div class="card bg-primary text-white text-center py-2">
+                <div class="stat-value">KES {{ total|floatformat:0 }}</div>
+                <div class="stat-label">Total</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="card bg-success text-white text-center py-2">
+                <div class="stat-value">{{ count }}</div>
+                <div class="stat-label">Transactions</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="card bg-info text-white text-center py-2">
+                <div class="stat-value">KES {{ total|default:0|floatformat:0 }}</div>
+                <div class="stat-label">Avg/Week</div>
+            </div>
+        </div>
+    </div>
+
+    <h6>Weekly Breakdown</h6>
+    <div class="list-group mb-3">
+        {% for week in weekly %}
+        <div class="list-group-item p-2 d-flex justify-content-between">
+            <span>Week of {{ week.week|date:"d M" }}</span>
+            <div class="text-end">
+                <span class="fw-bold d-block">KES {{ week.weekly_total|floatformat:0 }}</span>
+                <small class="text-muted">{{ week.weekly_count }} transactions</small>
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-muted text-center py-2">No data</p>
+        {% endfor %}
+    </div>
+
+    <h6>Payment Methods</h6>
+    <div class="list-group mb-3">
+        {% for pm in payments_method %}
+        <div class="list-group-item p-2 d-flex justify-content-between">
+            <span>{{ pm.payments__method|title }}</span>
+            <span class="fw-bold">KES {{ pm.total|floatformat:0 }}</span>
+        </div>
+        {% empty %}
+        <p class="text-muted text-center py-2">No payments data</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Invoices - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-file-earmark-text me-2"></i>Invoices</h5>
+        <a href="{% url 'sales:invoice_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> New Invoice</a>
+    </div>
+
+    <div class="list-group mb-3">
+        {% for inv in invoices %}
+        <a href="{% url 'sales:invoice_detail' inv.pk %}" class="list-group-item list-group-item-action p-2">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <strong>{{ inv.invoice_number }}</strong>
+                    {% if inv.is_proforma %}<span class="badge bg-secondary">Proforma</span>{% endif %}
+                    <small class="d-block text-muted">{{ inv.customer.name }} | Due: {{ inv.due_date|date:"d M Y" }}</small>
+                </div>
+                <div class="text-end">
+                    <span class="fw-bold d-block">KES {{ inv.total|floatformat:0 }}</span>
+                    <span class="badge bg-{% if inv.status == 'paid' %}success{% elif inv.status == 'overdue' %}danger{% elif inv.status == 'unpaid' %}warning text-dark{% else %}secondary{% endif %}">
+                        {{ inv.get_status_display }}
+                    </span>
+                </div>
+            </div>
+            {% if inv.is_overdue %}
+            <div class="mt-1"><span class="badge bg-danger">?? OVERDUE</span></div>
+            {% endif %}
+        </a>
+        {% empty %}
+        <div class="text-center py-4 text-muted">
+            <i class="bi bi-file-earmark-text" style="font-size:3rem;"></i>
+            <p class="mt-2">No invoices yet</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

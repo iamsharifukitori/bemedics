@@ -1,0 +1,65 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}New Invoice - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <h5 class="fw-bold mb-3"><i class="bi bi-file-earmark-text me-2"></i>Create Invoice</h5>
+
+    <div class="card">
+        <div class="card-body p-3">
+            <form method="post">
+                {% csrf_token %}
+                
+                <div class="mb-2">
+                    <label class="form-label small fw-bold">Customer</label>
+                    <select name="customer" class="form-select" required>
+                        <option value="">Select customer...</option>
+                        {% for c in customers %}
+                        <option value="{{ c.id }}">{{ c.name }} (Bal: KES {{ c.current_balance|floatformat:0 }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="mb-2">
+                    <label class="form-label small fw-bold">Branch</label>
+                    <select name="branch_id" class="form-select">
+                        <option value="{{ request.user.branch_id }}">{{ request.user.branch.name|default:'Default' }}</option>
+                    </select>
+                </div>
+                
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-bold">Subtotal</label>
+                        <input type="number" name="subtotal" class="form-control" step="0.01" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-bold">Discount</label>
+                        <input type="number" name="discount" class="form-control" value="0" step="0.01">
+                    </div>
+                </div>
+                
+                <div class="mb-2">
+                    <label class="form-label small fw-bold">Due Days</label>
+                    <input type="number" name="due_days" class="form-control" value="30" min="1">
+                </div>
+                
+                <div class="mb-2">
+                    <label class="form-label small fw-bold">Notes</label>
+                    <textarea name="notes" class="form-control" rows="3"></textarea>
+                </div>
+                
+                <div class="form-check mb-3">
+                    <input type="checkbox" name="is_proforma" class="form-check-input" id="proforma">
+                    <label class="form-check-label" for="proforma">Proforma Invoice</label>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-mobile w-100">
+                    <i class="bi bi-check-circle me-1"></i> Create Invoice
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

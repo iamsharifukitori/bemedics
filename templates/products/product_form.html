@@ -1,0 +1,66 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}{{ title }} - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <h5 class="fw-bold mb-3"><i class="bi bi-{% if 'Create' in title %}plus-circle{% else %}pencil{% endif %} me-2"></i>{{ title }}</h5>
+    
+    <div class="card">
+        <div class="card-body p-3">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                
+                {% for field in form %}
+                <div class="mb-2">
+                    <label class="form-label small fw-bold">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                    <small class="text-muted">{{ field.help_text }}</small>
+                    {% endif %}
+                    {% if field.errors %}
+                    <div class="text-danger small">{{ field.errors }}</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                
+                <div class="d-grid gap-2 mt-3">
+                    <button type="submit" class="btn btn-primary btn-mobile">
+                        <i class="bi bi-check-circle me-1"></i> Save
+                    </button>
+                    <a href="{% url 'products:product_list' %}" class="btn btn-outline-secondary btn-mobile">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-load subcategories and brands based on category
+    const subcatField = document.querySelector('[name=subcategory]');
+    const brandField = document.querySelector('[name=brand]');
+    const catField = document.querySelector('[name=brand]'); // Brand's related category via subcategory
+    
+    // If subcategory changes, filter brands
+    if (subcatField) {
+        subcatField.addEventListener('change', function() {
+            const subcatId = this.value;
+            if (subcatId && brandField) {
+                fetch('/products/brands/?subcategory=' + subcatId)
+                    .then(r => r.json())
+                    .then(data => {
+                        brandField.innerHTML = '<option value="">---------</option>';
+                        data.forEach(b => {
+                            brandField.innerHTML += `<option value="${b.id}">${b.name}</option>`;
+                        });
+                    });
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

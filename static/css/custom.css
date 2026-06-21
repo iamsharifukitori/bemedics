@@ -1,0 +1,208 @@
+/* Be Medics - Mobile-first Custom Styles */
+:root {
+    --primary: #0d6efd;
+    --success: #198754;
+    --warning: #ffc107;
+    --danger: #dc3545;
+}
+
+body {
+    background-color: #f8f9fa;
+    font-size: 14px;
+}
+
+.main-content {
+    margin-top: 56px;
+}
+
+/* Mobile-first padding */
+@media (max-width: 768px) {
+    .container-fluid {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+}
+
+/* Card enhancements */
+.card {
+    border-radius: 12px;
+    border: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.card-header {
+    border-radius: 12px 12px 0 0 !important;
+    font-weight: 600;
+}
+
+/* Stat cards */
+.stat-card {
+    border-radius: 12px;
+    padding: 12px;
+    color: white;
+    transition: transform 0.2s;
+}
+.stat-card:active {
+    transform: scale(0.98);
+}
+
+.stat-card .stat-icon {
+    font-size: 2rem;
+    opacity: 0.8;
+}
+
+.stat-card .stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.stat-card .stat-label {
+    font-size: 0.75rem;
+    opacity: 0.9;
+}
+
+/* Big buttons for mobile */
+.btn-mobile {
+    padding: 12px 24px;
+    font-size: 1rem;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.btn-pos-action {
+    padding: 16px;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+/* POS specific */
+.pos-cart-item {
+    background: white;
+    border-radius: 8px;
+    border-left: 4px solid var(--primary);
+    margin-bottom: 8px;
+    padding: 10px;
+}
+
+.pos-total-bar {
+    position: sticky;
+    bottom: 60px;
+    background: white;
+    border-top: 2px solid #dee2e6;
+    padding: 12px;
+    box-shadow: 0 -4px 12px rgba(0,0,0,0.1);
+}
+
+/* Product grid for mobile */
+.product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 8px;
+}
+
+.product-card {
+    background: white;
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    cursor: pointer;
+}
+
+.product-card:active {
+    transform: scale(0.96);
+}
+
+/* Receipt styling */
+.receipt {
+    background: white;
+    max-width: 300px;
+    margin: 0 auto;
+    padding: 16px;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+}
+
+.receipt .header {
+    text-align: center;
+    border-bottom: 1px dashed #333;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+}
+
+.receipt .items {
+    border-bottom: 1px dashed #333;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+}
+
+.receipt .totals {
+    margin-bottom: 8px;
+}
+
+/* Barcode scanner area */
+#scanner-container {
+    position: relative;
+    width: 100%;
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+#scanner-container video {
+    width: 100%;
+    border-radius: 12px;
+}
+
+/* Form enhancements */
+.form-control, .form-select {
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 14px;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+}
+
+/* List groups for mobile */
+.list-group-item {
+    border-left: none;
+    border-right: none;
+}
+
+/* Badge styles */
+.badge-prescription {
+    background: var(--danger);
+    color: white;
+    font-size: 9px;
+}
+
+/* Flash animations */
+@keyframes flash-green {
+    0% { background-color: #d4edda; }
+    100% { background-color: transparent; }
+}
+
+.flash-added {
+    animation: flash-green 1s ease-out;
+}
+
+/* Table responsive */
+.table-responsive {
+    border-radius: 8px;
+}
+
+/* Offcanvas sidebar styles */
+.offcanvas {
+    max-width: 280px;
+}
+
+/* Toast notifications */
+.toast-container {
+    position: fixed;
+    top: 60px;
+    right: 10px;
+    z-index: 9999;
+}

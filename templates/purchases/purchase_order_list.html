@@ -1,0 +1,37 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Purchase Orders - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-file-text me-2"></i>Purchase Orders</h5>
+        <a href="{% url 'purchases:purchase_order_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i></a>
+    </div>
+
+    <div class="list-group mb-3">
+        {% for order in orders %}
+        <a href="{% url 'purchases:purchase_order_detail' order.pk %}" class="list-group-item list-group-item-action p-2">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <strong>PO-{{ order.po_number }}</strong>
+                    <small class="d-block text-muted">{{ order.supplier.name }} | {{ order.created_at|date:"d M Y" }}</small>
+                </div>
+                <div class="text-end">
+                    <span class="fw-bold d-block">KES {{ order.grand_total|floatformat:0 }}</span>
+                    <span class="badge bg-{% if order.status == 'received' %}success{% elif order.status == 'cancelled' %}danger{% elif order.status == 'pending' %}warning text-dark{% else %}secondary{% endif %}">
+                        {{ order.get_status_display }}
+                    </span>
+                </div>
+            </div>
+        </a>
+        {% empty %}
+        <div class="text-center py-4 text-muted">
+            <i class="bi bi-file-text" style="font-size:3rem;"></i>
+            <p class="mt-2">No purchase orders yet</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}{{ title }} - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <h5 class="fw-bold mb-3"><i class="bi bi-file-text me-2"></i>{{ title }}</h5>
+    
+    <div class="card mb-3">
+        <div class="card-body p-3">
+            <form method="post">
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="mb-2">
+                    <label class="form-label small fw-bold">{{ field.label }}</label>
+                    {{ field }}
+                </div>
+                {% endfor %}
+                
+                <hr>
+                <h6><i class="bi bi-cart me-1"></i> Order Items</h6>
+                <div id="orderItems">
+                    <div class="row g-2 mb-2 item-row">
+                        <div class="col-5">
+                            <select name="product" class="form-select form-select-sm" required>
+                                <option value="">Select product...</option>
+                                {% for p in form.fields.product.queryset %}
+                                <option value="{{ p.id }}">{{ p.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-2">
+                            <input type="number" name="quantity" class="form-control form-control-sm" placeholder="Qty" min="1" required>
+                        </div>
+                        <div class="col-3">
+                            <input type="number" name="unit_cost" class="form-control form-control-sm" placeholder="Cost" step="0.01" required>
+                        </div>
+                        <div class="col-2">
+                            <button type="button" class="btn btn-sm btn-success add-row"><i class="bi bi-plus"></i></button>
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-mobile w-100 mt-3">
+                    <i class="bi bi-check-circle me-1"></i> Create Purchase Order
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add item row
+    document.querySelector('.add-row').addEventListener('click', function() {
+        const row = document.querySelector('.item-row').cloneNode(true);
+        row.querySelectorAll('input, select').forEach(el => el.value = '');
+        row.querySelector('.add-row').className = 'btn btn-sm btn-danger remove-row';
+        row.querySelector('.add-row').innerHTML = '<i class="bi bi-x"></i>';
+        document.getElementById('orderItems').appendChild(row);
+    });
+    
+    // Remove item row
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.remove-row')) {
+            e.target.closest('.item-row').remove();
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi {{ icon }} me-2"></i>{{ title }}</h5>
+        <a href="{{ create_url }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Add</a>
+    </div>
+
+    {% if items %}
+    <div class="list-group mb-3">
+        {% for item in items %}
+        <div class="list-group-item list-group-item-action p-2">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>{{ item.name }}</strong>
+                    {% if item.phone %}<small class="d-block text-muted">{{ item.phone }}</small>{% endif %}
+                </div>
+                <div class="d-flex gap-1">
+                    <a href="{{ edit_url }}{{ item.pk }}/edit/" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                    {% if item.is_active is defined %}
+                    <a href="{{ toggle_url }}{{ item.pk }}/toggle/" class="btn btn-sm btn-outline-{% if item.is_active %}danger{% else %}success{% endif %}">
+                        <i class="bi bi-{% if item.is_active %}pause{% else %}play{% endif %}"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% if item.email %}<small class="text-muted">{{ item.email }}</small>{% endif %}
+            {% if item.current_balance is defined %}
+            <div class="mt-1">
+                <span class="badge bg-{% if item.current_balance > 0 %}warning text-dark{% else %}success{% endif %}">
+                    Balance: KES {{ item.current_balance|floatformat:0 }}
+                </span>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+        <i class="bi bi-inbox" style="font-size:3rem;"></i>
+        <p class="mt-2">No {{ title|lower }} found</p>
+        <a href="{{ create_url }}" class="btn btn-primary">Add {{ title }}</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

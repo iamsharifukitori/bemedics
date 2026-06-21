@@ -1,0 +1,63 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}{{ product.name }} - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-box-seam me-2"></i>{{ product.name }}</h5>
+        <div>
+            <a href="{% url 'products:product_edit' product.pk %}" class="btn btn-sm btn-primary"><i class="bi bi-pencil"></i></a>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body p-3">
+            <div class="row">
+                <div class="col-4">
+                    {% if product.image %}
+                    <img src="{{ product.image.url }}" class="img-fluid rounded" alt="{{ product.name }}">
+                    {% else %}
+                    <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height:120px;">
+                        <i class="bi bi-image text-muted" style="font-size:3rem;"></i>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="col-8">
+                    <h6>{{ product.brand.name }}</h6>
+                    <p class="mb-1"><strong>Barcode:</strong> {{ product.barcode }}</p>
+                    <p class="mb-1"><strong>SKU:</strong> {{ product.sku }}</p>
+                    <p class="mb-1"><strong>Category:</strong> {{ product.subcategory.category.name }} > {{ product.subcategory.name }}</p>
+                    <p class="mb-1"><strong>Manufacturer:</strong> {{ product.manufacturer.name }}</p>
+                </div>
+            </div>
+            <hr>
+            <div class="row">
+                <div class="col-6">
+                    <p class="mb-1"><strong>Selling Price:</strong></p>
+                    <h4 class="text-primary fw-bold">KES {{ product.selling_price|floatformat:2 }}</h4>
+                </div>
+                <div class="col-6">
+                    <p class="mb-1"><strong>Cost Price:</strong></p>
+                    <h4 class="text-secondary">KES {{ product.cost_price|floatformat:2 }}</h4>
+                </div>
+            </div>
+            <div class="row mt-2">
+                <div class="col-6">
+                    <span class="badge bg-{% if product.profit_margin > 30 %}success{% elif product.profit_margin > 15 %}warning text-dark{% else %}danger{% endif %}">
+                        Margin: {{ product.profit_margin|floatformat:1 }}%
+                    </span>
+                </div>
+                <div class="col-6">
+                    {% if product.is_prescription_only %}
+                    <span class="badge bg-danger">Prescription Required</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <a href="{% url 'products:product_list' %}" class="btn btn-outline-secondary w-100">? Back to Products</a>
+</div>
+{% endblock %}

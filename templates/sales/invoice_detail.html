@@ -1,0 +1,54 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Invoice {{ invoice.invoice_number }} - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-file-earmark-text me-2"></i>{{ invoice.invoice_number }}
+            {% if invoice.is_proforma %}<span class="badge bg-secondary">Proforma</span>{% endif %}
+        </h5>
+        <div class="d-flex gap-1">
+            <a href="{% url 'sales:invoice_print' invoice.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></a>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body p-3">
+            <div class="d-flex justify-content-between">
+                <span><strong>Customer:</strong> {{ invoice.customer.name }}</span>
+                <span><strong>Status:</strong> <span class="badge bg-{% if invoice.status == 'paid' %}success{% elif invoice.status == 'overdue' %}danger{% elif invoice.status == 'unpaid' %}warning text-dark{% else %}secondary{% endif %}">{{ invoice.get_status_display }}</span></span>
+            </div>
+            <div class="d-flex justify-content-between mt-1">
+                <span><strong>Date:</strong> {{ invoice.issue_date|date:"d M Y" }}</span>
+                <span><strong>Due:</strong> {{ invoice.due_date|date:"d M Y" }}</span>
+            </div>
+            {% if invoice.is_overdue %}
+            <div class="mt-1"><span class="badge bg-danger">?? OVERDUE</span></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body p-3">
+            <div class="d-flex justify-content-between"><span>Subtotal:</span><span>KES {{ invoice.subtotal|floatformat:2 }}</span></div>
+            {% if invoice.discount > 0 %}
+            <div class="d-flex justify-content-between text-danger"><span>Discount:</span><span>- KES {{ invoice.discount|floatformat:2 }}</span></div>
+            {% endif %}
+            <hr>
+            <div class="d-flex justify-content-between fw-bold fs-5"><span>TOTAL:</span><span>KES {{ invoice.total|floatformat:2 }}</span></div>
+            <div class="d-flex justify-content-between mt-1"><span>Paid:</span><span>KES {{ invoice.paid_amount|floatformat:2 }}</span></div>
+            <div class="d-flex justify-content-between text-danger"><span>Balance:</span><span>KES {{ invoice.balance|floatformat:2 }}</span></div>
+        </div>
+    </div>
+
+    {% if invoice.notes %}
+    <div class="card mb-2">
+        <div class="card-body p-2"><small><strong>Notes:</strong> {{ invoice.notes }}</small></div>
+    </div>
+    {% endif %}
+
+    <a href="{% url 'sales:invoice_list' %}" class="btn btn-outline-secondary w-100">? Back to Invoices</a>
+</div>
+{% endblock %}

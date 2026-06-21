@@ -1,0 +1,42 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Suppliers - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-truck me-2"></i>Suppliers</h5>
+        <a href="{% url 'suppliers:supplier_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Add</a>
+    </div>
+
+    <div class="list-group mb-3">
+        {% for supplier in suppliers %}
+        <div class="list-group-item p-2">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <strong>{{ supplier.name }}</strong>
+                    <small class="d-block text-muted">{{ supplier.phone }}</small>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-{% if supplier.current_balance > 0 %}warning text-dark{% else %}success{% endif %}">
+                        Bal: KES {{ supplier.current_balance|floatformat:0 }}
+                    </span>
+                </div>
+            </div>
+            <div class="d-flex gap-1 mt-1">
+                <a href="{% url 'suppliers:supplier_edit' supplier.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                {% if supplier.current_balance > 0 %}
+                <a href="{% url 'suppliers:supplier_payments' supplier.pk %}" class="btn btn-sm btn-outline-success"><i class="bi bi-cash"></i> Pay</a>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="text-center py-4 text-muted">
+            <i class="bi bi-truck" style="font-size:3rem;"></i>
+            <p class="mt-2">No suppliers found</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

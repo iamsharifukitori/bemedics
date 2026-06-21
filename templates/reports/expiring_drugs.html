@@ -1,0 +1,54 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Expiring Drugs - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <h5 class="fw-bold mb-3"><i class="bi bi-clock-history me-2 text-warning"></i>Expiring & Expired Drugs</h5>
+
+    <!-- Expired -->
+    <h6 class="text-danger"><i class="bi bi-exclamation-octagon me-1"></i>Expired</h6>
+    <div class="list-group mb-3">
+        {% for batch in expired %}
+        <div class="list-group-item list-group-item-danger p-2">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <strong>{{ batch.product.name }}</strong>
+                    <small class="d-block">{{ batch.branch.name }} | Batch: {{ batch.batch_number }}</small>
+                </div>
+                <div class="text-end">
+                    <span class="fw-bold d-block">{{ batch.quantity }} pcs</span>
+                    <small class="text-danger">Expired {{ batch.expiry_date|date:"d M Y" }}</small>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-muted text-center py-2">No expired stock</p>
+        {% endfor %}
+    </div>
+
+    <!-- Expiring Soon -->
+    <h6 class="text-warning"><i class="bi bi-clock me-1"></i>Expiring Within 60 Days</h6>
+    <div class="list-group mb-3">
+        {% for batch in expiring %}
+        <div class="list-group-item p-2">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <strong>{{ batch.product.name }}</strong>
+                    <small class="d-block">{{ batch.branch.name }} | Batch: {{ batch.batch_number }}</small>
+                </div>
+                <div class="text-end">
+                    <span class="fw-bold d-block">{{ batch.quantity }} pcs</span>
+                    <span class="badge bg-{% if batch.days_to_expiry < 15 %}danger{% elif batch.days_to_expiry < 30 %}warning text-dark{% else %}info{% endif %}">
+                        {{ batch.days_to_expiry }} days
+                    </span>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-muted text-center py-2">No expiring stock</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

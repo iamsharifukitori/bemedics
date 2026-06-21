@@ -1,0 +1,43 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Stock Alerts - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <h5 class="fw-bold mb-3"><i class="bi bi-exclamation-triangle me-2 text-warning"></i>Stock Alerts</h5>
+
+    {% if alerts %}
+    <div class="list-group mb-3">
+        {% for alert in alerts %}
+        <div class="list-group-item p-2 {% if alert.is_resolved %}list-group-item-success{% else %}list-group-item-warning{% endif %}">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <strong>{{ alert.product.name }}</strong>
+                    <small class="d-block text-muted">{{ alert.branch.name }}</small>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-danger fs-6">{{ alert.current_quantity }}</span>
+                    <small class="d-block">Alert: {{ alert.alert_quantity }}</small>
+                </div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-2">
+                <small class="text-muted">{{ alert.created_at|date:"d M Y H:i" }}</small>
+                {% if not alert.is_resolved %}
+                <a href="{% url 'inventory:resolve_alert' alert.pk %}" class="btn btn-sm btn-success">
+                    <i class="bi bi-check"></i> Resolve
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+        <i class="bi bi-check-circle text-success" style="font-size:3rem;"></i>
+        <h5 class="mt-2 text-success">All Good!</h5>
+        <p>No low stock alerts at this time.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

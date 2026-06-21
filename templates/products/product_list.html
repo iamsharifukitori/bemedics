@@ -1,0 +1,63 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Products - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-box-seam me-2"></i>Products</h5>
+        <a href="{% url 'products:product_create' %}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg"></i> Add
+        </a>
+    </div>
+
+    <!-- Search -->
+    <form class="mb-3">
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="text" name="q" class="form-control" placeholder="Search by name, barcode, SKU..." value="{{ query }}">
+            <button class="btn btn-outline-primary" type="submit">Search</button>
+        </div>
+    </form>
+
+    <!-- Product List -->
+    <div class="row g-2">
+        {% for product in products %}
+        <div class="col-6 col-md-4 col-lg-3">
+            <div class="card h-100">
+                <div class="card-body p-2">
+                    <div class="d-flex justify-content-between">
+                        <small class="text-muted">SKU: {{ product.sku }}</small>
+                        {% if product.is_prescription_only %}
+                        <span class="badge bg-danger" style="font-size:8px;">Rx</span>
+                        {% endif %}
+                    </div>
+                    <h6 class="mt-1 mb-1">{{ product.name|truncatechars:35 }}</h6>
+                    <small class="d-block text-muted">{{ product.brand.name }}</small>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <span class="fw-bold text-primary">KES {{ product.selling_price|floatformat:0 }}</span>
+                        <div class="btn-group btn-group-sm">
+                            <a href="{% url 'products:product_detail' product.pk %}" class="btn btn-outline-info">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{% url 'products:product_edit' product.pk %}" class="btn btn-outline-primary">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-box" style="font-size:3rem;"></i>
+                <p class="mt-2">No products found</p>
+                <a href="{% url 'products:product_create' %}" class="btn btn-primary">Add First Product</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

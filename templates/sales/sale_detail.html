@@ -1,0 +1,72 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Sale {{ sale.receipt_number }} - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-receipt me-2"></i>{{ sale.receipt_number }}</h5>
+        <div class="d-flex gap-1">
+            <a href="{% url 'sales:sale_receipt' sale.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></a>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body p-3">
+            <div class="row mb-2">
+                <div class="col-6"><strong>Date:</strong> {{ sale.sale_date|date:"d M Y H:i" }}</div>
+                <div class="col-6 text-end"><strong>Branch:</strong> {{ sale.branch.name }}</div>
+            </div>
+            <div class="row">
+                <div class="col-6"><strong>Cashier:</strong> {{ sale.cashier.get_full_name|default:sale.cashier.username }}</div>
+                <div class="col-6 text-end">
+                    {% if sale.customer %}<strong>Customer:</strong> {{ sale.customer.name }}{% endif %}
+                </div>
+            </div>
+            {% if sale.is_credit_sale %}
+            <div class="mt-1"><span class="badge bg-warning text-dark">Credit Sale</span></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <h6>Items</h6>
+    <div class="list-group mb-2">
+        {% for item in sale.items.all %}
+        <div class="list-group-item p-2 d-flex justify-content-between">
+            <div>
+                <strong>{{ item.product.name }}</strong>
+                <small class="d-block text-muted">x{{ item.quantity }} @ KES {{ item.price|floatformat:2 }}</small>
+            </div>
+            <span class="fw-bold">KES {{ item.subtotal|floatformat:2 }}</span>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="card mb-2">
+        <div class="card-body p-3">
+            <div class="d-flex justify-content-between"><span>Subtotal:</span><span>KES {{ sale.subtotal|floatformat:2 }}</span></div>
+            {% if sale.discount > 0 %}
+            <div class="d-flex justify-content-between text-danger"><span>Discount:</span><span>- KES {{ sale.discount|floatformat:2 }}</span></div>
+            {% endif %}
+            <hr class="my-1">
+            <div class="d-flex justify-content-between fw-bold fs-5"><span>TOTAL:</span><span>KES {{ sale.total|floatformat:2 }}</span></div>
+        </div>
+    </div>
+
+    <h6>Payments</h6>
+    <div class="list-group mb-3">
+        {% for payment in sale.payments.all %}
+        <div class="list-group-item p-2 d-flex justify-content-between">
+            <span><i class="bi bi-{% if payment.method == 'cash' %}cash-stack{% elif payment.method == 'mpesa' %}phone{% else %}credit-card{% endif %} me-1"></i> {{ payment.get_method_display }}</span>
+            <div class="text-end">
+                <span class="fw-bold d-block">KES {{ payment.amount|floatformat:2 }}</span>
+                {% if payment.reference %}<small class="text-muted">{{ payment.reference }}</small>{% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <a href="{% url 'sales:sale_list' %}" class="btn btn-outline-secondary w-100">? Back to Sales</a>
+</div>
+{% endblock %}

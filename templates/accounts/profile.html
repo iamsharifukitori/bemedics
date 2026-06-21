@@ -1,0 +1,44 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Profile - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <h5 class="fw-bold mb-3"><i class="bi bi-person-circle me-2"></i>My Profile</h5>
+
+    <div class="card mb-3">
+        <div class="card-body p-3 text-center">
+            <i class="bi bi-person-circle text-primary" style="font-size: 4rem;"></i>
+            <h5 class="mt-2">{{ user_obj.get_full_name|default:user_obj.username }}</h5>
+            <span class="badge bg-primary">{{ user_obj.get_role_display }}</span>
+            {% if user_obj.branch %}
+            <p class="text-muted mt-1 mb-0">{{ user_obj.branch.name }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body p-3">
+            <div class="mb-2">
+                <label class="small text-muted">Username</label>
+                <div class="fw-bold">{{ user_obj.username }}</div>
+            </div>
+            <div class="mb-2">
+                <label class="small text-muted">Email</label>
+                <div class="fw-bold">{{ user_obj.email|default:'Not set' }}</div>
+            </div>
+            <div class="mb-2">
+                <label class="small text-muted">Phone</label>
+                <div class="fw-bold">{{ user_obj.phone|default:'Not set' }}</div>
+            </div>
+            <div class="mb-2">
+                <label class="small text-muted">Last Login</label>
+                <div class="fw-bold">{{ user_obj.last_login|date:"d M Y H:i"|default:'Never' }}</div>
+            </div>
+        </div>
+    </div>
+
+    <a href="{% url 'core:dashboard' %}" class="btn btn-outline-secondary w-100">? Dashboard</a>
+</div>
+{% endblock %}

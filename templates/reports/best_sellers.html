@@ -1,0 +1,30 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Best Sellers - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <h5 class="fw-bold mb-3"><i class="bi bi-trophy me-2 text-warning"></i>Best Selling Products</h5>
+
+    <div class="list-group mb-3">
+        {% for item in top_products %}
+        <div class="list-group-item p-2 d-flex justify-content-between align-items-center">
+            <div>
+                <strong>#{{ forloop.counter }} {{ item.product__name }}</strong>
+                <small class="d-block text-muted">Barcode: {{ item.product__barcode }}</small>
+            </div>
+            <div class="text-end">
+                <span class="fw-bold d-block">{{ item.total_qty }} sold</span>
+                <small class="text-primary">KES {{ item.total_revenue|floatformat:0 }}</small>
+            </div>
+        </div>
+        {% empty %}
+        <div class="text-center py-4 text-muted">
+            <i class="bi bi-trophy" style="font-size:3rem;"></i>
+            <p class="mt-2">No sales data yet</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

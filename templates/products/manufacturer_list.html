@@ -1,0 +1,34 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Manufacturers{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h5 class="mb-0 fw-bold">Manufacturers</h5>
+        {% if user.is_owner %}
+        <a href="{% url 'products:manufacturer_create' %}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg"></i> Add
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="list-group shadow-sm">
+        {% for manufacturer in manufacturers %}
+        <div class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+            <div>
+                <h6 class="mb-1">{{ manufacturer.name }}</h6>
+                <small class="text-muted">{{ manufacturer.contact_person|default:'N/A' }}</small>
+            </div>
+            <span class="badge bg-secondary rounded-pill">{{ manufacturer.phone|default:'—' }}</span>
+        </div>
+        {% empty %}
+        <div class="list-group-item text-center text-muted py-4">
+            <i class="bi bi-building fs-1 d-block mb-2"></i>
+            No manufacturers found.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
