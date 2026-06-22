@@ -1,0 +1,215 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Edit Sale {{ sale.receipt_number }} - Be Medics{% endblock %}
+
+{% block extra_head %}
+<style>
+.formset-row {
+    background-color: var(--bg-tertiary);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border-color);
+    transition: all 0.2s ease;
+}
+.formset-row:hover {
+    border-color: var(--info);
+    box-shadow: 0 2px 8px rgba(59,130,246,0.1);
+}
+.formset-row .delete-row {
+    color: var(--danger);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.formset-row .delete-row:hover {
+    transform: scale(1.2);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <div class="d-flex align-items-center mb-3">
+        <a href="{% url 'sales:sale_detail' sale.pk %}" class="btn btn-sm btn-outline-secondary me-2">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <h5 class="fw-bold mb-0">
+            <i class="bi bi-pencil-square me-2 text-primary"></i>Edit Sale
+            <small class="text-muted fs-6">| {{ sale.receipt_number }}</small>
+        </h5>
+    </div>
+
+    <form method="POST" id="saleEditForm">
+        {% csrf_token %}
+        {{ formset.management_form }}
+
+        <!-- Sale Header Info -->
+        <div class="card mb-3">
+            <div class="card-header bg-transparent py-2">
+                <strong><i class="bi bi-info-circle me-1"></i> Sale Details</strong>
+            </div>
+            <div class="card-body p-3">
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-bold">Receipt</label>
+                        <input type="text" class="form-control form-control-sm" value="{{ sale.receipt_number }}" disabled>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-bold">Date</label>
+                        <input type="text" class="form-control form-control-sm" value="{{ sale.sale_date|date:'d M Y H:i' }}" disabled>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-bold">Cashier</label>
+                        <input type="text" class="form-control form-control-sm" value="{{ sale.cashier.get_full_name|default:sale.cashier.username }}" disabled>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-bold">Branch</label>
+                        <input type="text" class="form-control form-control-sm" value="{{ sale.branch.name }}" disabled>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-bold">Customer</label>
+                        {{ form.customer }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-bold">Discount (TSH)</label>
+                        {{ form.discount }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-bold">Notes</label>
+                        {{ form.notes }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sale Items (Inline Formset) -->
+        <div class="card mb-3">
+            <div class="card-header bg-transparent py-2 d-flex justify-content-between align-items-center">
+                <strong><i class="bi bi-cart me-1"></i> Sale Items</strong>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="addItemBtn">
+                    <i class="bi bi-plus-lg"></i> Add Item
+                </button>
+            </div>
+            <div class="card-body p-3" id="formsetContainer">
+                {% for form in formset %}
+                <div class="formset-row">
+                    {{ form.id }}
+                    <div class="row g-2 align-items-center">
+                        <div class="col-5">
+                            <label class="small text-muted">Product</label>
+                            {{ form.product }}
+                        </div>
+                        <div class="col-3">
+                            <label class="small text-muted">Batch</label>
+                            {{ form.batch }}
+                        </div>
+                        <div class="col-2">
+                            <label class="small text-muted">Qty</label>
+                            {{ form.quantity }}
+                        </div>
+                        <div class="col-1">
+                            <label class="small text-muted">Price</label>
+                            {{ form.price }}
+                        </div>
+                        <div class="col-1 text-end pt-3">
+                            {{ form.DELETE }}
+                            <label for="{{ form.DELETE.id_for_label }}" class="delete-row" title="Remove item">
+                                <i class="bi bi-trash3 fs-5"></i>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Totals Preview -->
+        <div class="card mb-3">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between">
+                    <span class="fw-bold">Updated Subtotal:</span>
+                    <span id="previewSubtotal" class="fw-bold text-primary">TSH 0.00</span>
+                </div>
+                <div class="d-flex justify-content-between text-danger">
+                    <span>Discount:</span>
+                    <span id="previewDiscount">- TSH 0.00</span>
+                </div>
+                <hr class="my-1">
+                <div class="d-flex justify-content-between fs-5 fw-bold">
+                    <span>New Total:</span>
+                    <span id="previewTotal" class="text-success">TSH 0.00</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="d-flex gap-2 mb-4">
+            <button type="submit" class="btn btn-primary flex-grow-1">
+                <i class="bi bi-check-circle me-1"></i> Save Changes
+            </button>
+            <a href="{% url 'sales:sale_delete' sale.pk %}" class="btn btn-outline-danger">
+                <i class="bi bi-trash me-1"></i> Delete
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const container = document.getElementById('formsetContainer');
+    const addBtn = document.getElementById('addItemBtn');
+    const totalForms = document.getElementById('id_items-TOTAL_FORMS');
+    
+    // Preview calculator
+    function updatePreview() {
+        let subtotal = 0;
+        document.querySelectorAll('.formset-row').forEach(row => {
+            const qty = parseFloat(row.querySelector('[name$="-quantity"]').value) || 0;
+            const price = parseFloat(row.querySelector('[name$="-price"]').value) || 0;
+            const deleteCheckbox = row.querySelector('[name$="-DELETE"]');
+            if (!deleteCheckbox || !deleteCheckbox.checked) {
+                subtotal += qty * price;
+            }
+        });
+        const discount = parseFloat(document.querySelector('[name="discount"]').value) || 0;
+        const total = Math.max(0, subtotal - discount);
+        
+        document.getElementById('previewSubtotal').textContent = 'TSH ' + subtotal.toLocaleString('en-KE', {minimumFractionDigits:2, maximumFractionDigits:2});
+        document.getElementById('previewDiscount').textContent = '- TSH ' + discount.toLocaleString('en-KE', {minimumFractionDigits:2, maximumFractionDigits:2});
+        document.getElementById('previewTotal').textContent = 'TSH ' + total.toLocaleString('en-KE', {minimumFractionDigits:2, maximumFractionDigits:2});
+    }
+    
+    // Add new row
+    addBtn.addEventListener('click', function() {
+        const formCount = parseInt(totalForms.value);
+        const newRow = container.querySelector('.formset-row').cloneNode(true);
+        
+        // Update form indices
+        newRow.innerHTML = newRow.innerHTML.replace(/items-(\d+)-/g, `items-${formCount}-`);
+        newRow.querySelectorAll('input:not([type=hidden]), select').forEach(el => el.value = '');
+        newRow.querySelector('[name$="-DELETE"]').checked = false;
+        
+        container.appendChild(newRow);
+        totalForms.value = formCount + 1;
+        
+        // Add change listeners to new row
+        newRow.querySelectorAll('input, select').forEach(el => {
+            el.addEventListener('change', updatePreview);
+        });
+        updatePreview();
+    });
+    
+    // Listen for changes
+    document.querySelectorAll('.formset-row input, .formset-row select').forEach(el => {
+        el.addEventListener('change', updatePreview);
+    });
+    document.querySelector('[name="discount"]').addEventListener('input', updatePreview);
+    
+    // Initial preview
+    updatePreview();
+});
+</script>
+{% endblock %}

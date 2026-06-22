@@ -1,0 +1,40 @@
+{% comment %}
+  Confirmation Modal Partial — replaces native confirm()
+  Usage: {% include 'components/confirm_modal.html' with id="deleteModal" title="Delete Customer?" message="This will permanently remove this customer." action_url="#" %}
+  
+  Params:
+    - id: string (unique modal ID, required)
+    - title: string (default: "Are you sure?")
+    - message: string (optional)
+    - confirm_label: string (default: "Confirm")
+    - confirm_icon: string (default: "bi-check-circle")
+    - confirm_class: string (default: "btn-brand")
+    - action_url: url string (form action)
+    - method: 'POST' | 'GET' (default: 'POST')
+    - extra_fields: string (hidden input fields as HTML)
+{% endcomment %}
+<div class="modal fade" id="{{ id }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-body text-center p-4">
+        <div class="rounded-circle bg-danger bg-opacity-10 d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 72px; height: 72px;">
+          <i class="bi bi-exclamation-triangle-fill text-danger fs-2"></i>
+        </div>
+        <h5 class="fw-bold mb-2">{{ title|default:'Are you sure?' }}</h5>
+        {% if message %}
+        <p class="text-muted small mb-3">{{ message }}</p>
+        {% endif %}
+        <form method="{{ method|default:'POST' }}" action="{{ action_url }}" class="d-flex gap-2">
+          {% csrf_token %}
+          {{ extra_fields }}
+          <button type="button" class="btn btn-outline-secondary flex-grow-1" data-bs-dismiss="modal">
+            <i class="bi bi-x-circle me-1"></i> Cancel
+          </button>
+          <button type="submit" class="btn {{ confirm_class|default:'btn-danger' }} flex-grow-1">
+            <i class="bi {{ confirm_icon|default:'bi-trash' }} me-1"></i> {{ confirm_label|default:'Confirm' }}
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

@@ -17,7 +17,7 @@
                     <select name="customer" class="form-select" required>
                         <option value="">Select customer...</option>
                         {% for c in customers %}
-                        <option value="{{ c.id }}">{{ c.name }} (Bal: KES {{ c.current_balance|floatformat:0 }})</option>
+                        <option value="{{ c.id }}">{{ c.name }} (Bal: TSH {{ c.current_balance|floatformat:0 }})</option>
                         {% endfor %}
                     </select>
                 </div>

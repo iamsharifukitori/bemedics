@@ -1,0 +1,25 @@
+{% comment %}
+  Form Actions Partial — Save/Cancel sticky footer for forms
+  Usage: {% include 'components/form_actions.html' with cancel_url=url 'customers:customer_list' %}
+  
+  Params:
+    - save_label: string (default: "Save")
+    - save_icon: string (default: "bi-check-circle")
+    - cancel_url: url string (required)
+    - cancel_label: string (default: "Cancel")
+    - sticky: bool (sticky on mobile, default: true)
+    - extra_buttons: string (extra HTML buttons before save)
+{% endcomment %}
+<div class="form-actions d-flex gap-2 mt-4 {% if sticky|default_if_none:True %}form-actions-sticky{% endif %}">
+  {% if extra_buttons %}
+  {{ extra_buttons }}
+  {% endif %}
+  <button type="submit" class="btn btn-brand flex-grow-1 d-flex align-items-center justify-content-center gap-1">
+    <i class="bi {{ save_icon|default:'bi-check-circle' }}"></i>
+    <span>{{ save_label|default:'Save' }}</span>
+  </button>
+  <a href="{{ cancel_url }}" class="btn btn-outline-secondary flex-grow-1 d-flex align-items-center justify-content-center gap-1">
+    <i class="bi bi-x-circle"></i>
+    <span>{{ cancel_label|default:'Cancel' }}</span>
+  </a>
+</div>

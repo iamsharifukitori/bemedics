@@ -19,7 +19,7 @@
                     <small class="d-block text-muted">{{ sale.sale_date|date:"d M Y H:i" }}</small>
                 </div>
                 <div class="text-end">
-                    <span class="fw-bold text-primary d-block">KES {{ sale.total|floatformat:0 }}</span>
+                    <span class="fw-bold text-primary d-block">TSH {{ sale.total|floatformat:0 }}</span>
                     <small class="text-muted">{{ sale.cashier.get_full_name|default:sale.cashier.username }}</small>
                 </div>
             </div>

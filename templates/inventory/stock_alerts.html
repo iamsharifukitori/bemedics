@@ -4,39 +4,60 @@
 {% block title %}Stock Alerts - Be Medics{% endblock %}
 
 {% block content %}
-<div class="container-fluid px-3 mt-3">
-    <h5 class="fw-bold mb-3"><i class="bi bi-exclamation-triangle me-2 text-warning"></i>Stock Alerts</h5>
+<div class="container-fluid px-3 px-lg-4 py-3 py-lg-4">
+    <!-- Page Header -->
+    <div class="d-flex align-items-center gap-2 mb-3">
+        <div class="rounded-circle bg-danger d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px;">
+            <i class="bi bi-exclamation-triangle-fill text-white"></i>
+        </div>
+        <div>
+            <h5 class="fw-bold mb-0">Stock Alerts</h5>
+            <small class="text-muted">{{ alerts.count }} alert{{ alerts.count|pluralize }}</small>
+        </div>
+    </div>
 
     {% if alerts %}
-    <div class="list-group mb-3">
-        {% for alert in alerts %}
-        <div class="list-group-item p-2 {% if alert.is_resolved %}list-group-item-success{% else %}list-group-item-warning{% endif %}">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <strong>{{ alert.product.name }}</strong>
-                    <small class="d-block text-muted">{{ alert.branch.name }}</small>
+    <div class="card border-0 shadow-sm">
+        <div class="list-group list-group-flush">
+            {% for alert in alerts %}
+            <div class="list-group-item p-3 border-bottom-dashed">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="d-flex align-items-center gap-3 min-w-0">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px; background-color: color-mix(in srgb, {% if alert.is_resolved %}var(--success){% else %}var(--danger){% endif %} 10%, transparent);">
+                            <i class="bi {% if alert.is_resolved %}bi-check-circle text-success{% else %}bi-exclamation-triangle text-danger{% endif %}"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <strong class="d-block text-truncate">{{ alert.product.name }}</strong>
+                            <small class="text-muted"><i class="bi bi-geo-alt me-1"></i>{{ alert.branch.name }}</small>
+                        </div>
+                    </div>
+                    <div class="text-end flex-shrink-0">
+                        <span class="badge bg-danger-subtle d-block mb-1">{{ alert.current_quantity }} left</span>
+                        <small class="text-muted">Threshold: {{ alert.alert_quantity }}</small>
+                    </div>
                 </div>
-                <div class="text-end">
-                    <span class="badge bg-danger fs-6">{{ alert.current_quantity }}</span>
-                    <small class="d-block">Alert: {{ alert.alert_quantity }}</small>
+                <div class="d-flex justify-content-between align-items-center mt-2 pt-1">
+                    <small class="text-muted">{{ alert.created_at|date:"d M Y H:i" }}</small>
+                    {% if not alert.is_resolved %}
+                    <a href="{% url 'inventory:resolve_alert' alert.pk %}" class="btn btn-sm btn-success">
+                        <i class="bi bi-check-lg me-1"></i> Resolve
+                    </a>
+                    {% endif %}
                 </div>
             </div>
-            <div class="d-flex justify-content-between align-items-center mt-2">
-                <small class="text-muted">{{ alert.created_at|date:"d M Y H:i" }}</small>
-                {% if not alert.is_resolved %}
-                <a href="{% url 'inventory:resolve_alert' alert.pk %}" class="btn btn-sm btn-success">
-                    <i class="bi bi-check"></i> Resolve
-                </a>
-                {% endif %}
-            </div>
+            {% endfor %}
         </div>
-        {% endfor %}
     </div>
     {% else %}
-    <div class="text-center py-5 text-muted">
-        <i class="bi bi-check-circle text-success" style="font-size:3rem;"></i>
-        <h5 class="mt-2 text-success">All Good!</h5>
-        <p>No low stock alerts at this time.</p>
+    <div class="empty-state text-center py-5">
+        <div class="rounded-circle bg-success d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 72px; height: 72px;">
+            <i class="bi bi-check-circle-fill text-white fs-2"></i>
+        </div>
+        <h5 class="fw-bold text-success">All Good!</h5>
+        <p class="text-muted">No low stock alerts at this time.</p>
+        <a href="{% url 'inventory:stock_list' %}" class="btn btn-outline-brand">
+            <i class="bi bi-layers me-1"></i> View Stock
+        </a>
     </div>
     {% endif %}
 </div>

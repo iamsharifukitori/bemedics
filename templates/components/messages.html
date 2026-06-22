@@ -1,0 +1,23 @@
+{% comment %}
+  Messages Partial — Django flash messages with auto-dismiss
+  Usage: {% include 'components/messages.html' %}
+  Place right after {% block content %} in base template.
+{% endcomment %}
+{% if messages %}
+<div class="messages-container">
+  {% for message in messages %}
+  {% with tag=message.tags|default:'info' %}
+  <div class="alert alert-{{ tag }} alert-dismissible fade show border-0 shadow-sm rounded-3 d-flex align-items-center" role="alert">
+    <i class="bi 
+      {% if tag == 'success' %}bi-check-circle-fill text-success
+      {% elif tag == 'error' or tag == 'danger' %}bi-x-circle-fill text-danger
+      {% elif tag == 'warning' %}bi-exclamation-circle-fill text-warning
+      {% else %}bi-info-circle-fill text-info{% endif %} 
+      me-2 fs-5"></i>
+    <div class="flex-grow-1">{{ message }}</div>
+    <button type="button" class="btn-close ms-2" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+  {% endwith %}
+  {% endfor %}
+</div>
+{% endif %}

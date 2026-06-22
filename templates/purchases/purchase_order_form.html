@@ -4,71 +4,317 @@
 {% block title %}{{ title }} - Be Medics{% endblock %}
 
 {% block content %}
-<div class="container-fluid px-3 mt-3">
-    <h5 class="fw-bold mb-3"><i class="bi bi-file-text me-2"></i>{{ title }}</h5>
-    
-    <div class="card mb-3">
-        <div class="card-body p-3">
-            <form method="post">
-                {% csrf_token %}
-                {% for field in form %}
-                <div class="mb-2">
-                    <label class="form-label small fw-bold">{{ field.label }}</label>
-                    {{ field }}
+<div class="container-fluid px-3 px-lg-4 py-3 py-lg-4 max-w-xl mx-auto">
+        <!-- ===== PAGE HEADER ===== -->
+    {% url 'purchases:purchase_order_list' as po_list_url %}
+    {% include 'components/page_header.html' with title=title icon="bi-file-earmark-plus" subtitle="New supplier order for stock replenishment" show_back=True back_url=po_list_url %}
+
+    <form method="post" id="purchaseOrderForm" novalidate>
+        {% csrf_token %}
+
+        <!-- ===== SECTION 1: ORDER DETAILS ===== -->
+        <div class="card mb-4 border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom border-color">
+                    <div class="rounded-circle bg-brand-subtle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                        <i class="bi bi-info-circle text-brand"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold mb-0">Order Details</h6>
+                        <small class="text-muted">Supplier, branch, and scheduling</small>
+                    </div>
                 </div>
-                {% endfor %}
-                
-                <hr>
-                <h6><i class="bi bi-cart me-1"></i> Order Items</h6>
-                <div id="orderItems">
-                    <div class="row g-2 mb-2 item-row">
-                        <div class="col-5">
-                            <select name="product" class="form-select form-select-sm" required>
-                                <option value="">Select product...</option>
-                                {% for p in form.fields.product.queryset %}
-                                <option value="{{ p.id }}">{{ p.name }}</option>
-                                {% endfor %}
-                            </select>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        {% include 'components/form_field.html' with field=form.supplier %}
+                    </div>
+                    <div class="col-md-6">
+                        {% include 'components/form_field.html' with field=form.branch %}
+                    </div>
+                    <div class="col-md-6">
+                        {% include 'components/form_field.html' with field=form.expected_date %}
+                    </div>
+                    <div class="col-md-6">
+                        {% include 'components/form_field.html' with field=form.tax help_text="Tax amount in TSH (optional)" %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== SECTION 2: NOTES ===== -->
+        <div class="card mb-4 border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom border-color">
+                    <div class="rounded-circle bg-brand-subtle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                        <i class="bi bi-chat-dots text-brand"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold mb-0">Notes</h6>
+                        <small class="text-muted">Additional instructions for this order</small>
+                    </div>
+                </div>
+                {% include 'components/form_field.html' with field=form.notes %}
+            </div>
+        </div>
+
+        <!-- ===== SECTION 3: ORDER ITEMS ===== -->
+        <div class="card mb-4 border-0 shadow-sm" id="itemsSection">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom border-color">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-circle bg-brand-subtle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                            <i class="bi bi-cart text-brand"></i>
                         </div>
-                        <div class="col-2">
-                            <input type="number" name="quantity" class="form-control form-control-sm" placeholder="Qty" min="1" required>
-                        </div>
-                        <div class="col-3">
-                            <input type="number" name="unit_cost" class="form-control form-control-sm" placeholder="Cost" step="0.01" required>
-                        </div>
-                        <div class="col-2">
-                            <button type="button" class="btn btn-sm btn-success add-row"><i class="bi bi-plus"></i></button>
+                        <div>
+                            <h6 class="fw-bold mb-0">
+                                Order Items
+                                <span class="badge bg-brand-subtle rounded-pill ms-1" id="itemsCountBadge">0</span>
+                            </h6>
+                            <small class="text-muted">Add products, quantities, and unit costs</small>
                         </div>
                     </div>
                 </div>
-                
-                <button type="submit" class="btn btn-primary btn-mobile w-100 mt-3">
-                    <i class="bi bi-check-circle me-1"></i> Create Purchase Order
-                </button>
-            </form>
+
+                <!-- Items Container -->
+                <div id="orderItems">
+                    <!-- Empty State (hidden when items exist) -->
+                    <div id="emptyItemsState" class="empty-state py-4">
+                        <i class="bi bi-cart-plus" style="font-size: 2.5rem; display: block; color: var(--text-muted); opacity: 0.3;"></i>
+                        <p class="text-muted mb-3 mt-2">No items added yet.</p>
+                        <button type="button" class="btn btn-outline-brand btn-sm" id="addFirstItemBtn">
+                            <i class="bi bi-plus-lg me-1"></i> Add First Item
+                        </button>
+                    </div>
+
+                    <!-- Existing row template (hidden by default) -->
+                    <div class="item-row row g-2 align-items-end mb-3 pb-3 border-bottom border-color d-none" data-index="__INDEX__" id="itemRowTemplate">
+                        <div class="col-12 col-md-5">
+                            <label class="form-label small fw-semibold mb-1 text-muted d-md-none">Product *</label>
+                            <select name="product" class="form-select form-select-sm" required>
+                                <option value="">Select product...</option>
+                                                                {% for p in item_form.fields.product.queryset %}
+                                <option value="{{ p.id }}" data-brand="{{ p.brand.name }}">{{ p.name }} ({{ p.brand.name }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <label class="form-label small fw-semibold mb-1 text-muted d-md-none">Qty *</label>
+                            <input type="number" name="quantity" class="form-control form-control-sm item-qty" placeholder="Qty" min="1" value="1" required>
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <label class="form-label small fw-semibold mb-1 text-muted d-md-none">Cost *</label>
+                            <input type="number" name="unit_cost" class="form-control form-control-sm item-cost" placeholder="0.00" step="0.01" min="0" required>
+                        </div>
+                        <div class="col-2 col-md-2 text-end text-md-start">
+                            <label class="form-label small fw-semibold mb-1 text-muted d-none d-md-block">&nbsp;</label>
+                            <span class="row-subtotal d-inline-block fw-bold text-brand fs-6" style="min-width: 60px;">TSH 0</span>
+                        </div>
+                        <div class="col-2 col-md-1 text-end">
+                            <label class="form-label small fw-semibold mb-1 text-muted d-none d-md-block">&nbsp;</label>
+                            <button type="button" class="btn btn-sm btn-outline-danger remove-row rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;" title="Remove item" aria-label="Remove this item">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add Item Button -->
+                <div class="d-flex justify-content-center mt-2">
+                    <button type="button" class="btn btn-outline-brand add-row d-flex align-items-center gap-1 px-4" id="addItemBtn">
+                        <i class="bi bi-plus-lg"></i>
+                        <span>Add Another Item</span>
+                    </button>
+                </div>
+
+                <!-- Order Summary -->
+                <div class="mt-4 p-3 rounded-3" style="background-color: var(--bg-subtle);">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-box-seam text-muted"></i>
+                                <span class="text-muted small">Items:</span>
+                                <span class="fw-bold" id="itemsCount">0</span>
+                            </div>
+                        </div>
+                        <div class="col-6 text-end">
+                            <span class="text-muted small">Subtotal:</span>
+                            <span class="fw-bold" id="subtotalDisplay">TSH 0</span>
+                        </div>
+                        <div class="col-6">
+                        </div>
+                        <div class="col-6 text-end">
+                            <span class="text-muted small">Tax:</span>
+                            <span class="fw-bold" id="taxDisplay">TSH 0</span>
+                        </div>
+                        <div class="col-6">
+                        </div>
+                        <div class="col-6 text-end pt-2 border-top border-color">
+                            <span class="fw-semibold">Grand Total:</span>
+                            <span class="fw-bold fs-5 text-brand" id="grandTotalDisplay">TSH 0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-    </div>
+
+                <!-- ===== FORM ACTIONS ===== -->
+        {% include 'components/form_actions.html' with save_label="Create Purchase Order" save_icon="bi-check2-circle" cancel_url=po_list_url cancel_label="Cancel" sticky=True %}
+    </form>
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Add item row
-    document.querySelector('.add-row').addEventListener('click', function() {
-        const row = document.querySelector('.item-row').cloneNode(true);
-        row.querySelectorAll('input, select').forEach(el => el.value = '');
-        row.querySelector('.add-row').className = 'btn btn-sm btn-danger remove-row';
-        row.querySelector('.add-row').innerHTML = '<i class="bi bi-x"></i>';
-        document.getElementById('orderItems').appendChild(row);
+    var itemsContainer = document.getElementById('orderItems');
+    var template = document.getElementById('itemRowTemplate');
+    var addBtn = document.getElementById('addItemBtn');
+    var emptyState = document.getElementById('emptyItemsState');
+    var firstItemBtn = document.getElementById('addFirstItemBtn');
+    var itemCounter = 0;
+
+    // ===== FORMAT NUMBER =====
+    function formatNum(n) {
+        return Number(n).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+    // ===== UPDATE ROW SUBTOTAL =====
+    function updateRowTotal(row) {
+        var qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+        var cost = parseFloat(row.querySelector('.item-cost').value) || 0;
+        var sub = row.querySelector('.row-subtotal');
+        sub.textContent = 'TSH ' + formatNum(qty * cost);
+        updateGrandTotal();
+    }
+
+    // ===== UPDATE GRAND TOTAL =====
+    function updateGrandTotal() {
+        var rows = document.querySelectorAll('.item-row:not(.d-none)');
+        var sub = 0;
+        rows.forEach(function(r) {
+            var qty = parseFloat(r.querySelector('.item-qty').value) || 0;
+            var cost = parseFloat(r.querySelector('.item-cost').value) || 0;
+            sub += qty * cost;
+        });
+        var tax = parseFloat(document.querySelector('[name="tax"]').value) || 0;
+        document.getElementById('itemsCount').textContent = rows.length;
+        document.getElementById('itemsCountBadge').textContent = rows.length;
+        document.getElementById('subtotalDisplay').textContent = 'TSH ' + formatNum(sub);
+        document.getElementById('taxDisplay').textContent = 'TSH ' + formatNum(tax);
+        document.getElementById('grandTotalDisplay').textContent = 'TSH ' + formatNum(sub + tax);
+        
+        // Toggle empty state
+        if (rows.length === 0) {
+            emptyState.classList.remove('d-none');
+        } else {
+            emptyState.classList.add('d-none');
+        }
+    }
+
+    // ===== CREATE A NEW ITEM ROW =====
+    function createItemRow() {
+        var clone = template.cloneNode(true);
+        clone.classList.remove('d-none');
+        clone.classList.add('animate-fade-in-up');
+        clone.removeAttribute('id');
+        clone.dataset.index = itemCounter++;
+
+        // Clear values
+        clone.querySelectorAll('input').forEach(function(el) { el.value = ''; });
+        clone.querySelector('select').selectedIndex = 0;
+        clone.querySelector('.row-subtotal').textContent = 'TSH 0';
+
+        // Attach live calc listeners
+        var inputs = clone.querySelectorAll('.item-qty, .item-cost');
+        inputs.forEach(function(inp) {
+            inp.addEventListener('input', function() { updateRowTotal(clone); });
+            inp.addEventListener('change', function() { updateRowTotal(clone); });
+        });
+
+        // Remove button
+        var removeBtn = clone.querySelector('.remove-row');
+        removeBtn.addEventListener('click', function() {
+            clone.style.transition = 'all 0.2s ease';
+            clone.style.opacity = '0';
+            clone.style.transform = 'translateX(-20px)';
+            setTimeout(function() {
+                clone.remove();
+                updateGrandTotal();
+            }, 200);
+        });
+
+        // Keyboard: Enter on last cost field adds a new row
+        var costInput = clone.querySelector('.item-cost');
+        costInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (costInput.value && parseFloat(costInput.value) > 0) {
+                    addBtn.click();
+                }
+            }
+        });
+
+        // Pre-fill cost if product has data-cost attribute (optional enhancement)
+        var sel = clone.querySelector('select[name="product"]');
+        sel.addEventListener('change', function() {
+            var selectedOption = sel.options[sel.selectedIndex];
+            // Optionally could pre-fill from product cost price if available
+            // (backend currently doesn't send cost in option, but placeholder for future)
+        });
+
+        itemsContainer.appendChild(clone);
+        updateGrandTotal();
+        
+        // Focus the product select
+        clone.querySelector('select').focus();
+        return clone;
+    }
+
+    // ===== EVENT: Add Row Button =====
+    addBtn.addEventListener('click', function() {
+        createItemRow();
     });
-    
-    // Remove item row
-    document.addEventListener('click', function(e) {
-        if (e.target.closest('.remove-row')) {
-            e.target.closest('.item-row').remove();
+
+    // ===== EVENT: First Item Button =====
+    firstItemBtn.addEventListener('click', function() {
+        createItemRow();
+    });
+
+    // ===== EVENT: Tax field updates =====
+    var taxField = document.querySelector('[name="tax"]');
+    if (taxField) {
+        taxField.addEventListener('input', updateGrandTotal);
+        taxField.addEventListener('change', updateGrandTotal);
+    }
+
+    // ===== INITIAL STATE =====
+    updateGrandTotal();
+
+    // ===== FORM VALIDATION: require at least 1 item =====
+    document.getElementById('purchaseOrderForm').addEventListener('submit', function(e) {
+        var rows = document.querySelectorAll('.item-row:not(.d-none)');
+        if (rows.length === 0) {
+            e.preventDefault();
+            // Highlight items section
+            document.getElementById('itemsSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            document.getElementById('itemsSection').style.borderColor = 'var(--danger)';
+            document.getElementById('itemsSection').style.border = '2px solid var(--danger)';
+            setTimeout(function() {
+                document.getElementById('itemsSection').style.border = '';
+            }, 3000);
+            // Show toast-like feedback
+            var alertDiv = document.createElement('div');
+            alertDiv.className = 'alert alert-danger d-flex align-items-center gap-2 animate-fade-in-up mb-3';
+            alertDiv.innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i> <span>Please add at least one item to the order.</span>';
+            document.getElementById('itemsSection').querySelector('.card-body').insertBefore(alertDiv, document.getElementById('itemsSection').querySelector('.card-body').firstChild);
+            setTimeout(function() { alertDiv.remove(); }, 4000);
         }
     });
+
+    // ===== AUTO-FOCUS search on product select =====
+    // Enhances product selects with searchable behavior via Bootstrap (if selectpicker added)
+    console.log('Purchase Order Form enhanced with live calculations.');
 });
 </script>
 {% endblock %}

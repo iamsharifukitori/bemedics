@@ -3,6 +3,202 @@
 
 {% block title %}POS - Be Medics{% endblock %}
 
+{% block extra_head %}
+<style>
+/* ===== COLORED PAYMENT BUTTONS ===== */
+.btn-pos-cash {
+    background: linear-gradient(145deg, #00a651, #009045);
+    border: 2px solid #007a3b;
+    color: #fff;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 4px rgba(0,166,81,0.3);
+}
+.btn-pos-cash:hover {
+    background: linear-gradient(145deg, #00ba5a, #009045);
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0,166,81,0.4);
+}
+.btn-pos-cash.active {
+    background: linear-gradient(145deg, #008f45, #006e35);
+    border-color: #005c2c;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.2), 0 0 0 3px rgba(0,166,81,0.3);
+    transform: scale(0.97);
+}
+
+.btn-pos-mpesa {
+    background: linear-gradient(145deg, #00897b, #00695c);
+    border: 2px solid #005a4f;
+    color: #fff;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 4px rgba(0,137,123,0.3);
+}
+.btn-pos-mpesa:hover {
+    background: linear-gradient(145deg, #009b8b, #00796b);
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0,137,123,0.4);
+}
+.btn-pos-mpesa.active {
+    background: linear-gradient(145deg, #00695c, #004d40);
+    border-color: #004035;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.2), 0 0 0 3px rgba(0,137,123,0.3);
+    transform: scale(0.97);
+}
+
+.btn-pos-card {
+    background: linear-gradient(145deg, #e65100, #bf360c);
+    border: 2px solid #a82e0a;
+    color: #fff;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 4px rgba(230,81,0,0.3);
+}
+.btn-pos-card:hover {
+    background: linear-gradient(145deg, #ff6d00, #d84315);
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(230,81,0,0.4);
+}
+.btn-pos-card.active {
+    background: linear-gradient(145deg, #c43e00, #9e2a0a);
+    border-color: #872408;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.2), 0 0 0 3px rgba(230,81,0,0.3);
+    transform: scale(0.97);
+}
+
+/* Scan button */
+.btn-scan {
+    background: linear-gradient(145deg, #667eea, #764ba2);
+    border: none;
+    color: #fff;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 6px rgba(102,126,234,0.4);
+}
+.btn-scan:hover {
+    background: linear-gradient(145deg, #7b93f5, #8b5dbd);
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(102,126,234,0.5);
+}
+.btn-scan:active {
+    transform: scale(0.96);
+}
+
+/* Complete Sale Button */
+.btn-complete-sale {
+    background: linear-gradient(145deg, #00c853, #00a844);
+    border: none;
+    color: #fff;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 12px;
+    border-radius: 10px;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(0,200,83,0.4);
+}
+.btn-complete-sale:hover:not(:disabled) {
+    background: linear-gradient(145deg, #00e060, #00c853);
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0,200,83,0.5);
+}
+.btn-complete-sale:active:not(:disabled) {
+    transform: scale(0.97);
+}
+.btn-complete-sale:disabled {
+    background: linear-gradient(145deg, #a5d6a7, #81c784);
+    box-shadow: none;
+}
+
+/* Quantity buttons */
+.btn-qty {
+    background: linear-gradient(145deg, #e3f2fd, #bbdefb);
+    border: 1px solid #90caf9;
+    color: #1565c0;
+    font-weight: bold;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: all 0.15s ease;
+}
+.btn-qty:hover {
+    background: linear-gradient(145deg, #bbdefb, #90caf9);
+    color: #0d47a1;
+    transform: scale(1.1);
+}
+.btn-qty:active {
+    transform: scale(0.9);
+}
+
+/* Cart item remove button */
+.btn-remove-item {
+    background: linear-gradient(145deg, #ffebee, #ffcdd2);
+    border: 1px solid #ef9a9a;
+    color: #c62828;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: all 0.15s ease;
+}
+.btn-remove-item:hover {
+    background: linear-gradient(145deg, #ffcdd2, #ef9a9a);
+    color: #b71c1c;
+    transform: scale(1.1);
+}
+
+/* Clear cart button */
+.btn-clear-cart {
+    background: linear-gradient(145deg, #ff5252, #d32f2f);
+    border: none;
+    color: #fff;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 6px rgba(211,47,47,0.3);
+}
+.btn-clear-cart:hover {
+    background: linear-gradient(145deg, #ff6659, #e53935);
+    color: #fff;
+    transform: scale(1.05);
+    box-shadow: 0 4px 10px rgba(211,47,47,0.4);
+}
+
+/* Cart item row */
+.pos-cart-item {
+    background: #fafafa;
+    border: 1px solid #eee;
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    transition: all 0.2s ease;
+}
+.pos-cart-item:hover {
+    background: #f5f5f5;
+    border-color: #e0e0e0;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+
+/* Quantity badge */
+.qty-badge {
+    background: linear-gradient(145deg, #1565c0, #0d47a1);
+    color: #fff;
+    font-weight: bold;
+    font-size: 0.9rem;
+    min-width: 28px;
+    text-align: center;
+    padding: 2px 8px;
+    border-radius: 12px;
+}
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container-fluid px-3 mt-3">
     <h5 class="fw-bold mb-2">
@@ -21,8 +217,8 @@
                     </div>
                 </div>
                 <div class="col-4">
-                    <button class="btn btn-outline-primary btn-sm w-100" onclick="openScanner()">
-                        <i class="bi bi-camera"></i> Scan
+                    <button class="btn btn-scan btn-sm w-100" onclick="openScanner()">
+                        <i class="bi bi-camera me-1"></i> Scan
                     </button>
                 </div>
             </div>
@@ -52,8 +248,8 @@
             <div class="card mb-2">
                 <div class="card-header bg-white py-2 d-flex justify-content-between">
                     <strong><i class="bi bi-basket me-1"></i> Current Sale</strong>
-                    <button class="btn btn-sm btn-outline-danger" onclick="clearCart()">
-                        <i class="bi bi-trash"></i>
+                    <button class="btn btn-sm btn-clear-cart" onclick="clearCart()">
+                        <i class="bi bi-trash me-1"></i> Clear
                     </button>
                 </div>
                 <div class="card-body p-2" id="cartItems" style="min-height: 200px; max-height: 400px; overflow-y: auto;">
@@ -69,22 +265,22 @@
                 <div class="card-body p-3">
                     <!-- Discount -->
                     <div class="mb-2">
-                        <label class="form-label small fw-bold">Discount (KES):</label>
+                        <label class="form-label small fw-bold">Discount (TSH):</label>
                         <input type="number" id="discountInput" class="form-control form-control-sm" value="0" min="0" step="50" onchange="updateTotals()">
                     </div>
                     
                     <div class="d-flex justify-content-between mb-1">
                         <span>Subtotal:</span>
-                        <span id="subtotalDisplay" class="fw-bold">KES 0.00</span>
+                        <span id="subtotalDisplay" class="fw-bold">TSH 0.00</span>
                     </div>
                     <div class="d-flex justify-content-between mb-1 text-danger">
                         <span>Discount:</span>
-                        <span id="discountDisplay">- KES 0.00</span>
+                        <span id="discountDisplay">- TSH 0.00</span>
                     </div>
                     <hr class="my-1">
                     <div class="d-flex justify-content-between">
                         <span class="fs-5 fw-bold">Total:</span>
-                        <span id="totalDisplay" class="fs-5 fw-bold text-primary">KES 0.00</span>
+                        <span id="totalDisplay" class="fs-5 fw-bold text-primary">TSH 0.00</span>
                     </div>
                 </div>
             </div>
@@ -102,7 +298,7 @@
                         <option value="">Walk-in Customer (Cash)</option>
                         {% for c in customers %}
                         <option value="{{ c.id }}" data-limit="{{ c.credit_limit }}" data-balance="{{ c.current_balance }}">
-                            {{ c.name }} - Bal: KES {{ c.current_balance|floatformat:0 }}
+                            {{ c.name }} - Bal: TSH {{ c.current_balance|floatformat:0 }}
                         </option>
                         {% endfor %}
                     </select>
@@ -117,19 +313,19 @@
                 <div class="card-body p-2">
                     <div class="row g-2" id="paymentMethods">
                         <div class="col-4">
-                            <div class="btn btn-outline-success payment-btn w-100 py-3 text-center" data-method="cash" onclick="togglePayment(this)">
+                            <div class="btn btn-pos-cash payment-btn w-100 py-3 text-center" data-method="cash" onclick="togglePayment(this)">
                                 <i class="bi bi-cash-stack d-block fs-3"></i>
                                 <small>Cash</small>
                             </div>
                         </div>
                         <div class="col-4">
-                            <div class="btn btn-outline-info payment-btn w-100 py-3 text-center" data-method="mpesa" onclick="togglePayment(this)">
+                            <div class="btn btn-pos-mpesa payment-btn w-100 py-3 text-center" data-method="mpesa" onclick="togglePayment(this)">
                                 <i class="bi bi-phone d-block fs-3"></i>
                                 <small>M-Pesa</small>
                             </div>
                         </div>
                         <div class="col-4">
-                            <div class="btn btn-outline-warning payment-btn w-100 py-3 text-center" data-method="card" onclick="togglePayment(this)">
+                            <div class="btn btn-pos-card payment-btn w-100 py-3 text-center" data-method="card" onclick="togglePayment(this)">
                                 <i class="bi bi-credit-card-2-front d-block fs-3"></i>
                                 <small>Card</small>
                             </div>
@@ -147,14 +343,14 @@
                             <input type="text" id="paymentRef" class="form-control" placeholder="M-Pesa code / Card ref">
                         </div>
                         <div id="changeInfo" class="alert alert-success py-1 d-none">
-                            Change: KES <span id="changeAmount">0.00</span>
+                            Change: TSH <span id="changeAmount">0.00</span>
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- Complete Sale Button -->
-            <button class="btn btn-success btn-pos-action w-100" id="completeSaleBtn" onclick="completeSale()" disabled>
+            <button class="btn btn-complete-sale w-100" id="completeSaleBtn" onclick="completeSale()" disabled>
                 <i class="bi bi-check-circle me-2"></i> COMPLETE SALE
             </button>
         </div>
@@ -174,7 +370,7 @@
                     <i class="bi bi-check-circle-fill text-success" style="font-size: 4rem;"></i>
                     <h5 class="mt-2">Sale Complete!</h5>
                     <p class="mb-1">Receipt: <strong id="receiptNumber"></strong></p>
-                    <p>Change: KES <span id="receiptChange">0.00</span></p>
+                    <p>Change: TSH <span id="receiptChange">0.00</span></p>
                 </div>
                 <div class="d-grid gap-2">
                     <button class="btn btn-primary" onclick="printReceipt()">
@@ -299,11 +495,11 @@ function renderCart() {
                     <small class="text-muted">@ ${formatCurrency(item.price)} each</small>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <button class="btn btn-sm btn-outline-secondary" onclick="changeQty(${index}, -1)">-</button>
-                    <span class="fw-bold mx-1">${item.quantity}</span>
-                    <button class="btn btn-sm btn-outline-secondary" onclick="changeQty(${index}, 1)">+</button>
+                    <button class="btn btn-sm btn-qty" onclick="changeQty(${index}, -1)">-</button>
+                    <span class="qty-badge mx-1">${item.quantity}</span>
+                    <button class="btn btn-sm btn-qty" onclick="changeQty(${index}, 1)">+</button>
                     <span class="fw-bold ms-2">${formatCurrency(item.price * item.quantity)}</span>
-                    <button class="btn btn-sm btn-outline-danger ms-1" onclick="removeItem(${index})">
+                    <button class="btn btn-sm btn-remove-item ms-1" onclick="removeItem(${index})">
                         <i class="bi bi-x"></i>
                     </button>
                 </div>
@@ -330,7 +526,7 @@ function clearCart() {
     if (confirm('Clear all items?')) {
         cart = [];
         selectedPayments = {};
-        document.querySelectorAll('.payment-btn').forEach(b => b.classList.remove('btn-success', 'active'));
+        document.querySelectorAll('.payment-btn').forEach(b => b.classList.remove('active'));
         document.getElementById('paymentDetails').style.display = 'none';
         renderCart();
     }
@@ -354,10 +550,10 @@ function togglePayment(btn) {
     
     // Unselect if already active
     if (isActive) {
-        btn.classList.remove('btn-success', 'active');
+        btn.classList.remove('active');
         delete selectedPayments[method];
     } else {
-        btn.classList.add('btn-success', 'active');
+        btn.classList.add('active');
         selectedPayments[method] = { amount: 0, reference: '' };
     }
     
@@ -468,7 +664,7 @@ function startNewSale() {
     document.getElementById('paymentAmount').value = '';
     document.getElementById('paymentRef').value = '';
     document.getElementById('changeInfo').classList.add('d-none');
-    document.querySelectorAll('.payment-btn').forEach(b => b.classList.remove('btn-success', 'active'));
+    document.querySelectorAll('.payment-btn').forEach(b => b.classList.remove('active'));
     document.getElementById('paymentDetails').style.display = 'none';
     document.getElementById('completeSaleBtn').disabled = true;
     document.getElementById('completeSaleBtn').innerHTML = '<i class="bi bi-check-circle me-2"></i> COMPLETE SALE';

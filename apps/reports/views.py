@@ -92,6 +92,7 @@ def profit_loss(request):
     today = timezone.now().date()
     start_date = request.GET.get('start', (today - timedelta(days=30)).isoformat())
     end_date = request.GET.get('end', today.isoformat())
+    period = request.GET.get('period', 'daily')
     branch_filter = get_branch_filter(request.user)
     
     sales = Sale.objects.filter(
@@ -102,15 +103,82 @@ def profit_loss(request):
     
     total_revenue = sales.aggregate(Sum('total'))['total__sum'] or 0
     total_discounts = sales.aggregate(Sum('discount'))['discount__sum'] or 0
+    total_count = sales.count()
     
     # Cost of goods sold
-    sale_items = SaleItem.objects.filter(sale__in=sales)
-    total_cogs = 0
-    for item in sale_items:
-        total_cogs += item.quantity * item.batch.purchase_price
+    sale_items = SaleItem.objects.filter(sale__in=sales).select_related('batch')
+    total_cogs = sum(item.quantity * item.batch.purchase_price for item in sale_items)
     
     gross_profit = total_revenue - total_cogs
     profit_margin = (gross_profit / total_revenue * 100) if total_revenue > 0 else 0
+    
+    # Period grouping for chart data
+    if period == 'weekly':
+        grouped_data = sales.annotate(
+            period_group=TruncWeek('sale_date')
+        ).values('period_group').annotate(
+            revenue=Sum('total'),
+            discounts=Sum('discount'),
+            sale_count=Count('id')
+        ).order_by('period_group')
+    elif period == 'monthly':
+        grouped_data = sales.annotate(
+            period_group=TruncMonth('sale_date')
+        ).values('period_group').annotate(
+            revenue=Sum('total'),
+            discounts=Sum('discount'),
+            sale_count=Count('id')
+        ).order_by('period_group')
+    else:
+        grouped_data = sales.annotate(
+            period_group=TruncDate('sale_date')
+        ).values('period_group').annotate(
+            revenue=Sum('total'),
+            discounts=Sum('discount'),
+            sale_count=Count('id')
+        ).order_by('period_group')
+    
+    # Append COGS and profit to grouped data
+    item_by_period = {}
+    for item in sale_items:
+        d = item.sale.sale_date.date()
+        if period == 'weekly':
+            d = d - timedelta(days=d.weekday())
+        elif period == 'monthly':
+            d = d.replace(day=1)
+        key = d.isoformat()
+        if key not in item_by_period:
+            item_by_period[key] = 0
+        item_by_period[key] += item.quantity * item.batch.purchase_price
+    
+    chart_data = []
+    for g in grouped_data:
+        key = g['period_group']
+        if key:
+            key_str = key.isoformat() if hasattr(key, 'isoformat') else str(key)
+        else:
+            continue
+        cogs = item_by_period.get(key_str, 0)
+        rev = float(g['revenue'] or 0)
+        chart_data.append({
+            'label': key_str,
+            'revenue': rev,
+            'cogs': float(cogs),
+            'profit': rev - float(cogs),
+            'count': g['sale_count'],
+        })
+    
+    # Category breakdown
+    category_breakdown = sale_items.values(
+        'product__subcategory__category__name'
+    ).annotate(
+        revenue=Sum(F('quantity') * F('price'), output_field=DecimalField()),
+        cogs=Sum(F('quantity') * F('batch__purchase_price'), output_field=DecimalField()),
+        qty=Sum('quantity')
+    ).order_by('-revenue')
+    
+    for cat in category_breakdown:
+        cat['profit'] = float(cat['revenue'] or 0) - float(cat['cogs'] or 0)
     
     return render(request, 'reports/profit_loss.html', {
         'total_revenue': total_revenue,
@@ -118,8 +186,12 @@ def profit_loss(request):
         'total_cogs': total_cogs,
         'gross_profit': gross_profit,
         'profit_margin': profit_margin,
+        'total_count': total_count,
+        'period': period,
         'start_date': start_date,
         'end_date': end_date,
+        'chart_data': chart_data,
+        'category_breakdown': category_breakdown,
     })
 
 @login_required

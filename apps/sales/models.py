@@ -32,7 +32,7 @@ class Sale(models.Model):
         ordering = ['-sale_date']
 
     def __str__(self):
-        return f"Receipt {self.receipt_number} - KES {self.total:,}"
+        return f"Receipt {self.receipt_number} - TSH {self.total:,}"
 
     def save(self, *args, **kwargs):
         if not self.receipt_number:
@@ -63,7 +63,7 @@ class Payment(models.Model):
     paid_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"{self.get_method_display()} - KES {self.amount:,}"
+        return f"{self.get_method_display()} - TSH {self.amount:,}"
 
 class Invoice(models.Model):
     STATUS_CHOICES = [

@@ -3,40 +3,92 @@
 
 {% block title %}Profit & Loss - Be Medics{% endblock %}
 
+{% block extra_head %}
+<style>
+.chart-bar {
+    height: 24px;
+    border-radius: 6px;
+    transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container-fluid px-3 mt-3">
-    <h5 class="fw-bold mb-3"><i class="bi bi-graph-up-arrow me-2 text-success"></i>Profit & Loss</h5>
+    <div class="d-flex align-items-center mb-3">
+        <h5 class="fw-bold mb-0 flex-grow-1"><i class="bi bi-graph-up-arrow me-2 text-success"></i>Profit & Loss</h5>
+        <span class="badge bg-secondary">{{ total_count }} sale{{ total_count|pluralize }}</span>
+    </div>
 
     <form class="row g-2 mb-3">
-        <div class="col-5">
+        <div class="col-4">
             <input type="date" name="start" class="form-control form-control-sm" value="{{ start_date }}">
         </div>
-        <div class="col-5">
+        <div class="col-4">
             <input type="date" name="end" class="form-control form-control-sm" value="{{ end_date }}">
+        </div>
+        <div class="col-2">
+            <select name="period" class="form-select form-select-sm">
+                <option value="daily" {% if period == 'daily' %}selected{% endif %}>Daily</option>
+                <option value="weekly" {% if period == 'weekly' %}selected{% endif %}>Weekly</option>
+                <option value="monthly" {% if period == 'monthly' %}selected{% endif %}>Monthly</option>
+            </select>
         </div>
         <div class="col-2">
             <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-search"></i></button>
         </div>
     </form>
 
+    <!-- Summary Card -->
+    <div class="row g-2 mb-3">
+        <div class="col-6 col-md-3">
+            <div class="card bg-primary text-white text-center py-2">
+                <small class="opacity-75">Revenue</small>
+                <strong class="fs-5">TSH {{ total_revenue|floatformat:0 }}</strong>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card bg-danger text-white text-center py-2">
+                <small class="opacity-75">COGS</small>
+                <strong class="fs-5">TSH {{ total_cogs|floatformat:0 }}</strong>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card bg-success text-white text-center py-2">
+                <small class="opacity-75">Gross Profit</small>
+                <strong class="fs-5">TSH {{ gross_profit|floatformat:0 }}</strong>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card {% if profit_margin >= 20 %}bg-success{% elif profit_margin >= 10 %}bg-warning text-dark{% else %}bg-danger{% endif %} text-white text-center py-2">
+                <small class="opacity-75">Margin</small>
+                <strong class="fs-5">{{ profit_margin|floatformat:1 }}%</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Breakdown -->
     <div class="card mb-3">
+        <div class="card-header bg-transparent py-2">
+            <strong><i class="bi bi-list-check me-1"></i> Detailed Breakdown</strong>
+        </div>
         <div class="card-body p-3">
             <div class="d-flex justify-content-between py-1">
                 <span>Revenue (Sales)</span>
-                <span class="fw-bold text-primary">KES {{ total_revenue|floatformat:2 }}</span>
+                <span class="fw-bold text-primary">TSH {{ total_revenue|floatformat:2 }}</span>
             </div>
             <div class="d-flex justify-content-between py-1 text-danger">
                 <span>Discounts Given</span>
-                <span class="fw-bold">- KES {{ total_discounts|floatformat:2 }}</span>
+                <span class="fw-bold">- TSH {{ total_discounts|floatformat:2 }}</span>
             </div>
             <div class="d-flex justify-content-between py-1 text-danger">
-                <span>Cost of Goods Sold</span>
-                <span class="fw-bold">- KES {{ total_cogs|floatformat:2 }}</span>
+                <span>Cost of Goods Sold (COGS)</span>
+                <span class="fw-bold">- TSH {{ total_cogs|floatformat:2 }}</span>
             </div>
             <hr>
             <div class="d-flex justify-content-between py-1 fw-bold fs-5">
                 <span>Gross Profit</span>
-                <span class="text-success">KES {{ gross_profit|floatformat:2 }}</span>
+                <span class="text-success">TSH {{ gross_profit|floatformat:2 }}</span>
             </div>
             <div class="d-flex justify-content-between py-1">
                 <span>Profit Margin</span>
@@ -44,5 +96,101 @@
             </div>
         </div>
     </div>
+
+    <!-- Period Chart -->
+    {% if chart_data %}
+    <div class="card mb-3">
+        <div class="card-header bg-transparent py-2">
+            <strong><i class="bi bi-bar-chart-line me-1"></i> {{ period|title }} Performance</strong>
+        </div>
+        <div class="card-body p-3">
+            {% for row in chart_data %}
+            <div class="mb-3">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span class="fw-bold">{{ row.label }}</span>
+                    <span class="text-muted">{{ row.count }} sale{{ row.count|pluralize }}</span>
+                </div>
+                <!-- Revenue bar -->
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="small text-primary" style="width: 45px;">Rev:</span>
+                                        <div class="flex-grow-1 bg-light rounded" style="height: 20px;">
+                        <div class="chart-bar bg-primary" style="width: {% widthratio row.revenue chart_data.0.revenue 100 %}%;"></div>
+                    </div>
+                    <span class="small fw-bold" style="width: 100px; text-align: right;">TSH {{ row.revenue|floatformat:0 }}</span>
+                </div>
+                <!-- COGS bar -->
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="small text-danger" style="width: 45px;">COGS:</span>
+                    <div class="flex-grow-1 bg-light rounded" style="height: 20px;">
+                        <div class="chart-bar bg-danger" style="width: {% widthratio row.cogs chart_data.0.revenue 100 %}%;"></div>
+                    </div>
+                    <span class="small fw-bold text-danger" style="width: 100px; text-align: right;">TSH {{ row.cogs|floatformat:0 }}</span>
+                </div>
+                <!-- Profit bar -->
+                <div class="d-flex align-items-center gap-2">
+                    <span class="small text-success" style="width: 45px;">Profit:</span>
+                    <div class="flex-grow-1 bg-light rounded" style="height: 20px;">
+                        <div class="chart-bar bg-success" style="width: {% if row.profit > 0 %}{% widthratio row.profit chart_data.0.revenue 100 %}{% else %}0{% endif %}%;"></div>
+                    </div>
+                    <span class="small fw-bold text-success" style="width: 100px; text-align: right;">TSH {{ row.profit|floatformat:0 }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Category Breakdown -->
+    {% if category_breakdown %}
+    <div class="card mb-3">
+        <div class="card-header bg-transparent py-2">
+            <strong><i class="bi bi-pie-chart me-1"></i> Category Breakdown</strong>
+        </div>
+        <div class="card-body p-3">
+            <div class="table-responsive">
+                <table class="table table-sm table-borderless mb-0">
+                    <thead>
+                        <tr class="small text-muted">
+                            <th>Category</th>
+                            <th class="text-end">Qty</th>
+                            <th class="text-end">Revenue</th>
+                            <th class="text-end">COGS</th>
+                            <th class="text-end">Profit</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cat in category_breakdown %}
+                        <tr>
+                            <td class="fw-bold">{{ cat.product__subcategory__category__name|default:"Uncategorized" }}</td>
+                            <td class="text-end">{{ cat.qty }}</td>
+                            <td class="text-end text-primary">TSH {{ cat.revenue|floatformat:0 }}</td>
+                            <td class="text-end text-danger">TSH {{ cat.cogs|floatformat:0 }}</td>
+                            <td class="text-end fw-bold {% if cat.profit > 0 %}text-success{% else %}text-danger{% endif %}">TSH {{ cat.profit|floatformat:0 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<!-- Chart animation -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Animate chart bars after render
+    setTimeout(function() {
+        document.querySelectorAll('.chart-bar').forEach(function(bar, i) {
+            var w = bar.style.width;
+            bar.style.width = '0%';
+            setTimeout(function() {
+                bar.style.width = w;
+            }, i * 30);
+        });
+    }, 100);
+});
+</script>
 {% endblock %}

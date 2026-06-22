@@ -7,8 +7,11 @@ class PurchaseOrderForm(forms.ModelForm):
         model = PurchaseOrder
         fields = ('supplier', 'branch', 'expected_date', 'notes', 'tax')
         widgets = {
-            'expected_date': forms.DateInput(attrs={'type': 'date'}),
-            'notes': forms.Textarea(attrs={'rows': 3}),
+            'supplier': forms.Select(attrs={'class': 'form-select'}),
+            'branch': forms.Select(attrs={'class': 'form-select'}),
+            'expected_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'notes': forms.Textarea(attrs={'rows': 3, 'class': 'form-control', 'placeholder': 'Optional notes for this order...'}),
+            'tax': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '0.00', 'step': '0.01'}),
         }
 
 class PurchaseOrderItemForm(forms.Form):

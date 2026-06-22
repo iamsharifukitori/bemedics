@@ -10,4 +10,8 @@ urlpatterns = [
     path('alerts/', views.stock_alerts, name='stock_alerts'),
     path('alerts/<int:pk>/resolve/', views.resolve_alert, name='resolve_alert'),
     path('transfer/', views.stock_transfer, name='stock_transfer'),
+    path('scan-add/', views.batch_add_by_barcode, name='batch_add_by_barcode'),
+    path('api/lookup-barcode/', views.stock_lookup_by_barcode, name='lookup_barcode'),
+    path('receive/', views.receive_stock, name='receive_stock'),
 ]
+

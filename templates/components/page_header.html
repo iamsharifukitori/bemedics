@@ -1,0 +1,42 @@
+{% comment %}
+  Page Header Partial
+  Usage: {% include 'components/page_header.html' with title="Customers" icon="bi-people" %}
+  
+  Optional params:
+    - title: string (required)
+    - icon: Bootstrap icon class (default: bi-circle)
+    - subtitle: string
+    - show_back: bool (shows back button)
+    - back_url: url string (default: javascript:history.back())
+    - primary_action_label: string (e.g. "Add Customer")
+    - primary_action_url: url string
+    - primary_action_icon: string (default: bi-plus-lg)
+    - extra_actions: for custom action buttons in header
+{% endcomment %}
+<div class="page-header d-flex flex-wrap align-items-center justify-content-between mb-4">
+  <div class="d-flex align-items-center gap-2">
+    {% if show_back %}
+    <a href="{{ back_url|default:'javascript:history.back()' }}" class="btn btn-outline-secondary btn-sm rounded-circle d-flex align-items-center justify-content-center" style="width:36px;height:36px;" aria-label="Go back">
+      <i class="bi bi-arrow-left"></i>
+    </a>
+    {% endif %}
+    <div>
+      <h4 class="fw-bold mb-0" style="letter-spacing: -0.3px;">
+        {% if icon %}<i class="{{ icon }} me-2 text-brand"></i>{% endif %}
+        {{ title }}
+      </h4>
+      {% if subtitle %}
+      <p class="text-muted mb-0 small">{{ subtitle }}</p>
+      {% endif %}
+    </div>
+  </div>
+  {% if primary_action_url %}
+  <div class="d-flex gap-2 mt-2 mt-md-0">
+    {% if extra_actions %}{{ extra_actions }}{% endif %}
+    <a href="{{ primary_action_url }}" class="btn btn-brand btn-mobile d-flex align-items-center gap-1">
+      <i class="bi {{ primary_action_icon|default:'bi-plus-lg' }}"></i>
+      <span>{{ primary_action_label }}</span>
+    </a>
+  </div>
+  {% endif %}
+</div>

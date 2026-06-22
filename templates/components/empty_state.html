@@ -1,0 +1,24 @@
+{% comment %}
+  Empty State Partial
+  Usage: {% include 'components/empty_state.html' with title="No customers yet" icon="bi-people" message="Add your first customer to start tracking credit sales." %}
+  
+  Params:
+    - icon: Bootstrap icon class (default: bi-inbox)
+    - title: string (default: "Nothing here yet")
+    - message: string (optional description)
+    - action_label: string (e.g. "Add Customer")
+    - action_url: url string
+    - action_icon: Bootstrap icon (default: bi-plus-lg)
+{% endcomment %}
+<div class="empty-state text-center py-5">
+  <i class="bi {{ icon|default:'bi-inbox' }} text-muted" style="font-size: 3.5rem; opacity: 0.3;"></i>
+  <h5 class="fw-bold mt-3 mb-1">{{ title|default:'Nothing here yet' }}</h5>
+  {% if message %}
+  <p class="text-muted mb-3">{{ message }}</p>
+  {% endif %}
+  {% if action_url and action_label %}
+  <a href="{{ action_url }}" class="btn btn-brand">
+    <i class="bi {{ action_icon|default:'bi-plus-lg' }} me-1"></i> {{ action_label }}
+  </a>
+  {% endif %}
+</div>

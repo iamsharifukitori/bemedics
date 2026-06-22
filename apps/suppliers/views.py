@@ -52,7 +52,7 @@ def supplier_payments(request, pk):
             supplier.save()
             po.paid_amount += amount
             po.save()
-            messages.success(request, f'Payment of KES {amount:,.0f} recorded!')
+            messages.success(request, f'Payment of TSH {amount:,.0f} recorded!')
             return redirect('suppliers:supplier_payments', pk=supplier.pk)
     else:
         form = SupplierPaymentForm(supplier=supplier)

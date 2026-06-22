@@ -4,39 +4,66 @@
 {% block title %}Suppliers - Be Medics{% endblock %}
 
 {% block content %}
-<div class="container-fluid px-3 mt-3">
+<div class="container-fluid px-3 px-lg-4 py-3 py-lg-4">
+    <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0"><i class="bi bi-truck me-2"></i>Suppliers</h5>
-        <a href="{% url 'suppliers:supplier_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Add</a>
+        <div>
+            <h5 class="fw-bold mb-0"><i class="bi bi-truck me-2 text-brand"></i>Suppliers</h5>
+            <small class="text-muted">{{ suppliers|length }} supplier{{ suppliers|length|pluralize }}</small>
+        </div>
+        <a href="{% url 'suppliers:supplier_create' %}" class="btn btn-sm btn-brand">
+            <i class="bi bi-plus-lg me-1"></i> Add
+        </a>
     </div>
 
-    <div class="list-group mb-3">
-        {% for supplier in suppliers %}
-        <div class="list-group-item p-2">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <strong>{{ supplier.name }}</strong>
-                    <small class="d-block text-muted">{{ supplier.phone }}</small>
+    <!-- Supplier List -->
+    <div class="card border-0 shadow-sm">
+        <div class="list-group list-group-flush">
+            {% for supplier in suppliers %}
+            <div class="list-group-item p-3 border-bottom-dashed">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-3 min-w-0">
+                        <div class="rounded-circle bg-brand-subtle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px;">
+                            <span class="fw-bold text-brand">{{ supplier.name|make_list|first|upper }}</span>
+                        </div>
+                        <div class="min-w-0">
+                            <strong class="d-block text-truncate">{{ supplier.name }}</strong>
+                            <small class="text-muted">
+                                <i class="bi bi-telephone me-1"></i>{{ supplier.phone|default:"No phone" }}
+                            </small>
+                        </div>
+                    </div>
+                    <div class="text-end flex-shrink-0">
+                        <span class="badge bg-{% if supplier.current_balance > 0 %}warning{% else %}success{% endif %} d-block">
+                            Bal: TSH {{ supplier.current_balance|floatformat:0 }}
+                        </span>
+                        {% if supplier.email %}
+                        <small class="text-muted small">{{ supplier.email }}</small>
+                        {% endif %}
+                    </div>
                 </div>
-                <div class="text-end">
-                    <span class="badge bg-{% if supplier.current_balance > 0 %}warning text-dark{% else %}success{% endif %}">
-                        Bal: KES {{ supplier.current_balance|floatformat:0 }}
-                    </span>
+                <div class="d-flex gap-1 mt-2">
+                    <a href="{% url 'suppliers:supplier_edit' supplier.pk %}" class="btn btn-sm btn-outline-brand" title="Edit">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+                    {% if supplier.current_balance > 0 %}
+                    <a href="{% url 'suppliers:supplier_payments' supplier.pk %}" class="btn btn-sm btn-outline-success" title="Make Payment">
+                        <i class="bi bi-cash me-1"></i> Pay
+                    </a>
+                    {% endif %}
                 </div>
             </div>
-            <div class="d-flex gap-1 mt-1">
-                <a href="{% url 'suppliers:supplier_edit' supplier.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
-                {% if supplier.current_balance > 0 %}
-                <a href="{% url 'suppliers:supplier_payments' supplier.pk %}" class="btn btn-sm btn-outline-success"><i class="bi bi-cash"></i> Pay</a>
-                {% endif %}
+            {% empty %}
+            <div class="empty-state p-5">
+                <i class="bi bi-truck" style="font-size: 3rem; display: block;"></i>
+                <h5 class="mt-3 fw-bold">No suppliers found</h5>
+                <p class="text-muted mb-3">Add suppliers to start managing purchase orders.</p>
+                <a href="{% url 'suppliers:supplier_create' %}" class="btn btn-brand">
+                    <i class="bi bi-plus-lg me-1"></i> Add First Supplier
+                </a>
             </div>
+            {% endfor %}
         </div>
-        {% empty %}
-        <div class="text-center py-4 text-muted">
-            <i class="bi bi-truck" style="font-size:3rem;"></i>
-            <p class="mt-2">No suppliers found</p>
-        </div>
-        {% endfor %}
     </div>
 </div>
 {% endblock %}

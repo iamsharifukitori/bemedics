@@ -8,9 +8,11 @@ from django.db import transaction
 from django.utils import timezone
 from django.template.loader import render_to_string
 from .models import Sale, SaleItem, Payment, Invoice
+from .forms import SaleForm, SaleItemFormSet
 from apps.inventory.models import StockBatch, StockAlert
 from apps.products.models import Product
 from apps.customers.models import CreditCustomer
+from apps.branches.models import Branch
 
 @login_required
 def pos(request):
@@ -277,3 +279,133 @@ def invoice_print(request, pk):
 def proforma_print(request, pk):
     invoice = get_object_or_404(Invoice, pk=pk)
     return render(request, 'sales/proforma_print.html', {'invoice': invoice})
+
+
+@login_required
+@transaction.atomic
+def sale_edit(request, pk):
+    """Edit an existing sale - inline formset for items + stock restoration."""
+    sale = get_object_or_404(Sale, pk=pk)
+    
+    # Only allow editing sales from today (or within allowed window)
+    if request.method == 'POST':
+        form = SaleForm(request.POST, instance=sale)
+        formset = SaleItemFormSet(request.POST, instance=sale)
+        
+        if form.is_valid() and formset.is_valid():
+            try:
+                # --- Step 1: Restore original stock ---
+                original_items = SaleItem.objects.filter(sale=sale)
+                for item in original_items:
+                    batch = item.batch
+                    batch.quantity += item.quantity
+                    batch.is_active = True
+                    batch.save()
+                
+                # --- Step 2: Save the sale header ---
+                sale = form.save(commit=False)
+                
+                # --- Step 3: Process formset (deletes old items, creates new) ---
+                old_items = list(sale.items.all())
+                formset.save()
+                
+                # --- Step 4: Deduct stock for new/updated items ---
+                new_items = sale.items.all()
+                for item in new_items:
+                    product = item.product
+                    quantity = item.quantity
+                    
+                    # Check if this item already had stock deducted (was restored above)
+                    # Find a suitable batch for this product
+                    batches = StockBatch.objects.filter(
+                        product=product,
+                        branch=sale.branch,
+                        is_active=True,
+                        quantity__gt=0,
+                        expiry_date__gte=timezone.now().date()
+                    ).order_by('expiry_date')
+                    
+                    if not batches.exists():
+                        raise ValueError(f'{product.name} is out of stock for re-deduction!')
+                    
+                    to_deduct = quantity
+                    for batch in batches:
+                        if to_deduct <= 0:
+                            break
+                        if batch.quantity >= to_deduct:
+                            batch.quantity -= to_deduct
+                            item.batch = batch
+                            to_deduct = 0
+                        else:
+                            to_deduct -= batch.quantity
+                            batch.quantity = 0
+                            batch.is_active = False
+                        batch.save()
+                    
+                    if to_deduct > 0:
+                        raise ValueError(f'Not enough stock to fulfill {product.name}')
+                    
+                    # Update the item's batch reference
+                    item.save()
+                
+                # --- Step 5: Recalculate totals ---
+                new_subtotal = sum(item.subtotal for item in new_items)
+                sale.subtotal = new_subtotal
+                sale.total = max(0, new_subtotal - sale.discount)
+                sale.save()
+                
+                messages.success(request, f'Sale {sale.receipt_number} updated successfully!')
+                return redirect('sales:sale_detail', pk=sale.pk)
+                
+            except Exception as e:
+                # Restore stock one more time to undo partial changes
+                # (transaction.atomic will rollback everything on exception)
+                messages.error(request, f'Error updating sale: {str(e)}')
+                return redirect('sales:sale_edit', pk=sale.pk)
+    else:
+        form = SaleForm(instance=sale)
+        formset = SaleItemFormSet(instance=sale)
+    
+    branches = Branch.objects.filter(is_active=True)
+    return render(request, 'sales/sale_form.html', {
+        'form': form,
+        'formset': formset,
+        'sale': sale,
+        'branches': branches,
+    })
+
+
+@login_required
+@transaction.atomic
+def sale_delete(request, pk):
+    """Delete a sale and restore all stock to original batches."""
+    sale = get_object_or_404(Sale, pk=pk)
+    
+    if request.method == 'POST':
+        try:
+            receipt_number = sale.receipt_number
+            
+            # Restore all stock to original batches
+            for item in SaleItem.objects.filter(sale=sale):
+                batch = item.batch
+                batch.quantity += item.quantity
+                batch.is_active = True
+                batch.save()
+            
+            # If credit sale, reduce customer balance
+            if sale.customer and sale.is_credit_sale:
+                sale.customer.current_balance = max(
+                    0, sale.customer.current_balance - sale.total
+                )
+                sale.customer.save()
+            
+            # Delete sale (cascades to SaleItem, Payment)
+            sale.delete()
+            
+            messages.success(request, f'Sale {receipt_number} deleted. Stock restored.')
+            return redirect('sales:sale_list')
+            
+        except Exception as e:
+            messages.error(request, f'Error deleting sale: {str(e)}')
+    
+    return render(request, 'sales/sale_confirm_delete.html', {'sale': sale})

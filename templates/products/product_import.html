@@ -1,0 +1,70 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Import Products - Be Medics{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <div class="d-flex align-items-center mb-3">
+        <a href="{% url 'products:product_list' %}" class="btn btn-sm btn-outline-secondary me-2">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <h5 class="fw-bold mb-0">
+            <i class="bi bi-upload me-2 text-primary"></i>Import Products from CSV
+        </h5>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body p-4">
+            <div class="alert alert-info border-0 rounded-3">
+                <i class="bi bi-info-circle me-1"></i>
+                <strong>CSV Format:</strong> Your file must have a header row with these columns:
+            </div>
+
+            <div class="table-responsive mb-3">
+                <table class="table table-sm table-bordered small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Column</th>
+                            <th>Required</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Name</td><td><span class="text-danger">Yes</span></td><td>Product name</td></tr>
+                        <tr><td>Barcode</td><td><span class="text-danger">Yes</span></td><td>Unique barcode number</td></tr>
+                        <tr><td>SKU</td><td><span class="text-danger">Yes</span></td><td>Stock Keeping Unit</td></tr>
+                        <tr><td>Selling Price</td><td><span class="text-danger">Yes</span></td><td>Retail price (e.g. 15000.00)</td></tr>
+                        <tr><td>Cost Price</td><td><span class="text-danger">Yes</span></td><td>Wholesale/unit cost (e.g. 12000.00)</td></tr>
+                        <tr><td>Alert Quantity</td><td>No</td><td>Low stock threshold (default: 10)</td></tr>
+                        <tr><td>Brand</td><td>No</td><td>Brand name (created if missing)</td></tr>
+                        <tr><td>Subcategory</td><td>No</td><td>Subcategory name (created if missing)</td></tr>
+                        <tr><td>Manufacturer</td><td>No</td><td>Manufacturer name (created if missing)</td></tr>
+                        <tr><td>Is Prescription</td><td>No</td><td>Yes/No (default: No)</td></tr>
+                        <tr><td>Has Expiry</td><td>No</td><td>Yes/No (default: Yes)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Select CSV File</label>
+                    <input type="file" name="csv_file" class="form-control" accept=".csv" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-upload me-1"></i> Upload & Import
+                </button>
+            </form>
+
+            <hr class="my-3">
+
+            <div class="text-center">
+                <a href="{% url 'products:product_export_csv' %}" class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-download me-1"></i> Download Sample Template
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

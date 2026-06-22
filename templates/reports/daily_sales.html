@@ -10,7 +10,7 @@
     <div class="row g-2 mb-3">
         <div class="col-4">
             <div class="card bg-primary text-white text-center py-2">
-                <div class="stat-value">KES {{ total|floatformat:0 }}</div>
+                <div class="stat-value">TSH {{ total|floatformat:0 }}</div>
                 <div class="stat-label">Total</div>
             </div>
         </div>
@@ -22,7 +22,7 @@
         </div>
         <div class="col-4">
             <div class="card bg-info text-white text-center py-2">
-                <div class="stat-value">KES {{ avg|floatformat:0 }}</div>
+                <div class="stat-value">TSH {{ avg|floatformat:0 }}</div>
                 <div class="stat-label">Avg/Transaction</div>
             </div>
         </div>
@@ -34,15 +34,15 @@
         <div class="card-body p-2">
             <div class="d-flex justify-content-between py-1">
                 <span><i class="bi bi-cash-stack text-success me-1"></i> Cash</span>
-                <span class="fw-bold">KES {{ cash|floatformat:0 }}</span>
+                <span class="fw-bold">TSH {{ cash|floatformat:0 }}</span>
             </div>
             <div class="d-flex justify-content-between py-1">
                 <span><i class="bi bi-phone text-info me-1"></i> M-Pesa</span>
-                <span class="fw-bold">KES {{ mpesa|floatformat:0 }}</span>
+                <span class="fw-bold">TSH {{ mpesa|floatformat:0 }}</span>
             </div>
             <div class="d-flex justify-content-between py-1">
                 <span><i class="bi bi-credit-card text-warning me-1"></i> Card</span>
-                <span class="fw-bold">KES {{ card|floatformat:0 }}</span>
+                <span class="fw-bold">TSH {{ card|floatformat:0 }}</span>
             </div>
         </div>
     </div>
@@ -54,7 +54,7 @@
         <a href="{% url 'sales:sale_detail' sale.pk %}" class="list-group-item list-group-item-action p-2">
             <div class="d-flex justify-content-between">
                 <span><strong>{{ sale.receipt_number }}</strong></span>
-                <span class="fw-bold">KES {{ sale.total|floatformat:0 }}</span>
+                <span class="fw-bold">TSH {{ sale.total|floatformat:0 }}</span>
             </div>
             <small class="text-muted">{{ sale.sale_date|date:"H:i" }} | {{ sale.cashier.get_full_name|default:sale.cashier.username }}</small>
         </a>

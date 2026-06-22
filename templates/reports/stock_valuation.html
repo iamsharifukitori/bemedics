@@ -10,7 +10,7 @@
     <div class="row g-2 mb-3">
         <div class="col-4">
             <div class="card bg-primary text-white text-center py-2">
-                <div class="stat-value">KES {{ valuation|floatformat:0 }}</div>
+                <div class="stat-value">TSH {{ valuation|floatformat:0 }}</div>
                 <div class="stat-label">Total Value</div>
             </div>
         </div>
@@ -35,7 +35,7 @@
             <div class="d-flex justify-content-between">
                 <strong>{{ cat.product__subcategory__category__name|default:"Uncategorized" }}</strong>
                 <div class="text-end">
-                    <span class="fw-bold d-block">KES {{ cat.total_value|floatformat:0 }}</span>
+                    <span class="fw-bold d-block">TSH {{ cat.total_value|floatformat:0 }}</span>
                     <small class="text-muted">{{ cat.total_qty }} units</small>
                 </div>
             </div>

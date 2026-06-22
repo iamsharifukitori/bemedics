@@ -20,7 +20,7 @@
                     <small class="d-block text-muted">{{ inv.customer.name }} | Due: {{ inv.due_date|date:"d M Y" }}</small>
                 </div>
                 <div class="text-end">
-                    <span class="fw-bold d-block">KES {{ inv.total|floatformat:0 }}</span>
+                    <span class="fw-bold d-block">TSH {{ inv.total|floatformat:0 }}</span>
                     <span class="badge bg-{% if inv.status == 'paid' %}success{% elif inv.status == 'overdue' %}danger{% elif inv.status == 'unpaid' %}warning text-dark{% else %}secondary{% endif %}">
                         {{ inv.get_status_display }}
                     </span>

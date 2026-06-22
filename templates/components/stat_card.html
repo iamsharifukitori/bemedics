@@ -1,0 +1,37 @@
+{% comment %}
+  Stat Card Partial — Dashboard KPI Tile
+  Usage: {% include 'components/stat_card.html' with label="Today's Revenue" value="TSH 150,000" icon="bi-cash-stack" color="brand" %}
+  
+  Params:
+    - label: string (required)
+    - value: string (required)
+    - icon: Bootstrap icon class (e.g. bi-cash-stack)
+    - color: 'brand' | 'success' | 'warning' | 'danger' | 'info' (default: 'brand')
+    - subtitle: string (optional)
+    - trend: 'up' | 'down' | null (optional)
+    - trend_value: string (optional)
+{% endcomment %}
+{% with color_map='{"brand":"--brand-primary","success":"--success","warning":"--warning","danger":"--danger","info":"--secondary"}'|safe %}
+<div class="stat-card h-100">
+  <div class="d-flex align-items-start justify-content-between mb-2">
+    {% if label %}
+    <span class="stat-label text-uppercase fw-bold small" style="letter-spacing: 0.5px;">{{ label }}</span>
+    {% endif %}
+    {% if icon %}
+    <div class="stat-icon" style="background-color: color-mix(in srgb, var({{ color_map|default:'--brand-primary' }}) 15%, transparent); color: var({{ color_map|default:'--brand-primary' }});">
+      <i class="bi {{ icon }}"></i>
+    </div>
+    {% endif %}
+  </div>
+  <div class="stat-value" style="color: var({{ color_map|default:'--brand-primary' }});">{{ value }}</div>
+  {% if subtitle %}
+  <div class="stat-label small mt-1">{{ subtitle }}</div>
+  {% endif %}
+  {% if trend %}
+  <div class="d-flex align-items-center gap-1 mt-1">
+    <i class="bi bi-arrow-{% if trend == 'up' %}up{% else %}down{% endif %}-short text-{% if trend == 'up' %}success{% else %}danger{% endif %}"></i>
+    <small class="text-muted">{{ trend_value }}</small>
+  </div>
+  {% endif %}
+</div>
+{% endwith %}

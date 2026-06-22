@@ -1,10 +1,13 @@
+import csv
+import io
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.db.models import Q
 from .models import Product, Category, Subcategory, Brand, Manufacturer
 from .forms import ProductForm, CategoryForm, BrandForm, ManufacturerForm
+from apps.suppliers.models import Supplier
 
 
 @login_required
@@ -137,3 +140,140 @@ def brand_create(request):
 def manufacturer_list(request):
     manufacturers = Manufacturer.objects.all()
     return render(request, 'products/manufacturer_list.html', {'manufacturers': manufacturers})
+
+
+@login_required
+def product_export_csv(request):
+    """Export all active products as CSV."""
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = 'attachment; filename="bemedics_products.csv"'
+    response.write('\ufeff')  # BOM for Excel compatibility
+
+    writer = csv.writer(response)
+    writer.writerow([
+        'Name', 'Barcode', 'SKU', 'Selling Price', 'Cost Price',
+        'Alert Quantity', 'Brand', 'Subcategory', 'Manufacturer',
+        'Is Prescription', 'Has Expiry', 'Is Active'
+    ])
+
+    products = Product.objects.filter(is_active=True).select_related('brand', 'subcategory', 'manufacturer')
+    for p in products:
+        writer.writerow([
+            p.name,
+            p.barcode,
+            p.sku,
+            float(p.selling_price),
+            float(p.cost_price),
+            p.alert_quantity,
+            p.brand.name if p.brand else '',
+            p.subcategory.name if p.subcategory else '',
+            p.manufacturer.name if p.manufacturer else '',
+            'Yes' if p.is_prescription_only else 'No',
+            'Yes' if p.has_expiry else 'No',
+            'Yes' if p.is_active else 'No',
+        ])
+
+    return response
+
+
+@login_required
+def product_import_csv(request):
+    """Import products from CSV. Expects header: Name,Barcode,SKU,Selling Price,Cost Price,Alert Qty,Brand,Subcategory,Manufacturer"""
+    if request.method == 'POST' and request.FILES.get('csv_file'):
+        csv_file = request.FILES['csv_file']
+        if not csv_file.name.endswith('.csv'):
+            messages.error(request, 'Please upload a CSV file.')
+            return render(request, 'products/product_import.html')
+
+        # Read CSV
+        decoded = csv_file.read().decode('utf-8-sig')
+        reader = csv.DictReader(io.StringIO(decoded))
+
+        imported = 0
+        skipped = 0
+        errors = []
+
+        for row_num, row in enumerate(reader, start=2):
+            name = row.get('Name', '').strip()
+            barcode = row.get('Barcode', '').strip()
+            sku = row.get('SKU', '').strip()
+
+            if not name or not barcode or not sku:
+                errors.append(f'Row {row_num}: Missing required fields (Name, Barcode, SKU)')
+                skipped += 1
+                continue
+
+            # Check for duplicates
+            if Product.objects.filter(barcode=barcode).exists():
+                skipped += 1
+                continue
+
+            try:
+                selling_price = float(row.get('Selling Price', 0))
+                cost_price = float(row.get('Cost Price', 0))
+                alert_qty = int(row.get('Alert Quantity', 10))
+            except (ValueError, TypeError):
+                errors.append(f'Row {row_num}: Invalid price or quantity')
+                skipped += 1
+                continue
+
+            # Resolve foreign keys (create if not exists)
+            brand_name = row.get('Brand', '').strip()
+            sub_name = row.get('Subcategory', '').strip()
+            mfg_name = row.get('Manufacturer', '').strip()
+
+            # Create manufacturer if needed
+            manufacturer = None
+            if mfg_name:
+                manufacturer, _ = Manufacturer.objects.get_or_create(
+                    name=mfg_name
+                )
+            else:
+                manufacturer, _ = Manufacturer.objects.get_or_create(name='Unknown')
+
+            # Create subcategory & category if needed
+            subcategory = None
+            if sub_name:
+                cat, _ = Category.objects.get_or_create(
+                    name=sub_name.split('/')[0].strip() if '/' in sub_name else sub_name
+                )
+                subcategory, _ = Subcategory.objects.get_or_create(
+                    name=sub_name,
+                    category=cat
+                )
+
+            # Create brand if needed
+            brand = None
+            if brand_name:
+                brand, _ = Brand.objects.get_or_create(
+                    name=brand_name,
+                    manufacturer=manufacturer,
+                    defaults={'subcategory': subcategory or Subcategory.objects.first()}
+                )
+
+            # Create product
+            Product.objects.create(
+                name=name,
+                barcode=barcode,
+                sku=sku,
+                selling_price=selling_price,
+                cost_price=cost_price,
+                alert_quantity=alert_qty,
+                brand=brand or Brand.objects.first(),
+                subcategory=subcategory or Subcategory.objects.first(),
+                manufacturer=manufacturer,
+                is_prescription_only=row.get('Is Prescription', 'No').strip().lower() in ('yes', 'true', '1'),
+                has_expiry=row.get('Has Expiry', 'Yes').strip().lower() in ('yes', 'true', '1'),
+            )
+            imported += 1
+
+        msg = f'Imported {imported} products.'
+        if skipped:
+            msg += f' Skipped {skipped} (duplicates or errors).'
+        if errors:
+            for err in errors[:5]:
+                msg += f' {err}'
+        messages.success(request, msg)
+        return redirect('products:product_list')
+
+    return render(request, 'products/product_import.html')

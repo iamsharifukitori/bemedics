@@ -54,7 +54,7 @@ def customer_payments(request, pk):
             elif invoice.paid_amount > 0:
                 invoice.status = 'partial'
             invoice.save()
-            messages.success(request, f'Payment of KES {amount:,.0f} received!')
+            messages.success(request, f'Payment of TSH {amount:,.0f} received!')
             return redirect('customers:customer_payments', pk=customer.pk)
     else:
         form = CustomerPaymentForm(customer=customer)

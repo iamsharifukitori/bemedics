@@ -1,0 +1,41 @@
+{% comment %}
+  Form Field Partial — Renders a single form field with label, errors, help text
+  Usage: {% include 'components/form_field.html' with field=form.name %}
+  
+  Params:
+    - field: Django form field instance (required)
+    - label: string (overrides field.label)
+    - show_label: bool (default: true)
+    - help_text: string (overrides field.help_text)
+    - inline: bool (if true, renders as horizontal label+field)
+    - size: 'sm' | 'md' | 'lg' (default: 'md')
+{% endcomment %}
+{% if field.is_hidden %}
+  {{ field }}
+{% else %}
+<div class="mb-3 {% if inline %}row align-items-center{% endif %}">
+  {% if show_label|default_if_none:True %}
+  <label for="{{ field.id_for_label }}" class="form-label fw-semibold small mb-1 {% if inline %}col-form-label col-sm-4{% endif %}">
+    {{ label|default:field.label }}
+    {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+  </label>
+  {% endif %}
+  <div class="{% if inline %}col-sm-8{% endif %}">
+    {% if size == 'sm' %}
+      {{ field.as_widget|safe }}
+    {% else %}
+      {{ field }}
+    {% endif %}
+    {% if field.help_text %}
+    <div class="form-text text-muted small">{{ help_text|default:field.help_text }}</div>
+    {% endif %}
+    {% if field.errors %}
+    <div class="invalid-feedback d-block">
+      {% for error in field.errors %}
+      <small><i class="bi bi-exclamation-circle me-1"></i>{{ error }}</small>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}

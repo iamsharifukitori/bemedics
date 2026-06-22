@@ -4,132 +4,336 @@
 {% block title %}Dashboard - Be Medics{% endblock %}
 
 {% block content %}
-<div class="container-fluid px-3 mt-3">
-    <h5 class="fw-bold mb-3">
-        <i class="bi bi-speedometer2 me-2"></i>Dashboard
-        <small class="text-muted fs-6">| {{ user.branch.name|default:'All Branches' }}</small>
-    </h5>
+<div class="container-fluid px-lg-5 pt-4 pb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-0 text-primary" style="letter-spacing: -0.5px;">Overview</h2>
+            <p class="text-muted mb-0">Dashboard for {{ user.branch.name|default:'All Branches' }}</p>
+        </div>
+        <div class="d-none d-md-block">
+            <span class="badge bg-secondary text-primary bg-opacity-10 px-3 py-2 rounded-pill border-0 shadow-sm fs-6 fw-semibold">
+                <i class="bi bi-calendar3 me-2"></i> {% now "l, jS F Y" %}
+            </span>
+        </div>
+    </div>
 
-    <!-- Stats Row -->
-    <div class="row g-2 mb-3">
-        <div class="col-6">
-            <div class="stat-card bg-primary">
-                <div class="d-flex justify-content-between">
-                    <div>
-                        <div class="stat-value">KES {{ today_total|floatformat:0 }}</div>
-                        <div class="stat-label">Today's Sales</div>
+    <!-- Expired Stock Alert Modal -->
+    {% if expired_count > 0 %}
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center border-0 shadow-sm rounded-4 mb-4" role="alert" style="background: linear-gradient(145deg, #fce4ec, #ffcdd2);">
+        <i class="bi bi-exclamation-octagon-fill fs-3 me-3 text-danger"></i>
+        <div class="flex-grow-1">
+            <strong class="fs-6">{{ expired_count }} expired batch{{ expired_count|pluralize:'es' }} found!</strong>
+            <p class="mb-0 small">These items should be quarantined and removed from active stock.</p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div class="modal fade" id="expiredModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h6 class="modal-title"><i class="bi bi-exclamation-triangle-fill me-2"></i>Expired Stock ({{ expired_count }})</h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-2">
+                    <div class="list-group list-group-flush">
+                        {% for batch in expired_batches %}
+                        <div class="list-group-item px-2 py-2 d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ batch.product.name }}</strong>
+                                <small class="d-block text-muted">Batch: {{ batch.batch_number }} | {{ batch.branch.name }}</small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-danger">{{ batch.quantity }} pcs</span>
+                                <small class="d-block text-muted">Exp: {{ batch.expiry_date|date:"d M Y" }}</small>
+                            </div>
+                        </div>
+                        {% endfor %}
                     </div>
-                    <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
                 </div>
-            </div>
-        </div>
-        <div class="col-3">
-            <div class="stat-card bg-success">
-                <div class="text-center">
-                    <div class="stat-value">{{ today_count }}</div>
-                    <div class="stat-label">Sales</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-3">
-            <div class="stat-card bg-warning text-dark">
-                <div class="text-center">
-                    <div class="stat-value">{{ low_stock_count }}</div>
-                    <div class="stat-label">Alerts</div>
+                <div class="modal-footer">
+                    <a href="{% url 'reports:expiring_drugs' %}" class="btn btn-sm btn-outline-danger">View All Expired</a>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Dismiss</button>
                 </div>
             </div>
         </div>
     </div>
-
-    <!-- Quick Actions -->
-    <div class="row g-2 mb-3">
-        <div class="col-6">
-            <a href="{% url 'sales:pos' %}" class="btn btn-success btn-mobile w-100 d-flex align-items-center justify-content-center">
-                <i class="bi bi-cart-plus me-2"></i> New Sale
-            </a>
-        </div>
-        <div class="col-6">
-            <a href="{% url 'products:product_list' %}" class="btn btn-primary btn-mobile w-100 d-flex align-items-center justify-content-center">
-                <i class="bi bi-box-seam me-2"></i> Products
-            </a>
-        </div>
-    </div>
-
-    <div class="row g-2 mb-3">
-        <div class="col-6">
-            <a href="{% url 'purchases:purchase_order_create' %}" class="btn btn-outline-primary btn-mobile w-100">
-                <i class="bi bi-cart-plus"></i> New PO
-            </a>
-        </div>
-        <div class="col-6">
-            <a href="{% url 'reports:daily_sales' %}" class="btn btn-outline-success btn-mobile w-100">
-                <i class="bi bi-graph-up"></i> Reports
-            </a>
-        </div>
-    </div>
-
-    <!-- Branch Sales Today (if owner) -->
-    {% if branch_sales %}
-    <div class="card mb-3">
-        <div class="card-header bg-white py-2">
-            <strong><i class="bi bi-building me-1"></i> Branch Sales Today</strong>
-        </div>
-        <div class="card-body p-2">
-            {% for bs in branch_sales %}
-            <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
-                <span>{{ bs.branch__name }}</span>
-                <span class="fw-bold">KES {{ bs.total|floatformat:0 }}</span>
-            </div>
-            {% endfor %}
-        </div>
-    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var expiredModal = new bootstrap.Modal(document.getElementById('expiredModal'));
+            expiredModal.show();
+        });
+    </script>
     {% endif %}
 
-    <!-- Low Stock Alerts -->
-    {% if low_stock_alerts %}
-    <div class="card mb-3">
-        <div class="card-header bg-warning text-dark py-2">
-            <strong><i class="bi bi-exclamation-triangle me-1"></i> Low Stock Alerts</strong>
-        </div>
-        <div class="card-body p-2">
-            {% for alert in low_stock_alerts %}
-            <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
-                <div>
-                    <span class="fw-bold">{{ alert.product.name }}</span>
-                    <small class="d-block text-muted">{{ alert.branch.name }}</small>
+    <!-- Ultra Premium Stats Row -->
+    <div class="row g-3 mb-5">
+        <div class="col-6 col-md-3">
+            <div class="stat-card h-100 rounded-4" style="background-color: var(--bg-secondary); border: 2px solid var(--border-color);">
+                <div class="p-3">
+                    <p class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 1px;">Today's Revenue</p>
+                    <h3 class="fw-bolder text-primary mb-0" style="letter-spacing: -1px;">TSH {{ today_total|floatformat:0|default:"0" }}</h3>
+                    <small class="text-muted">{{ today_count }} sale{{ today_count|pluralize }}</small>
                 </div>
-                <span class="badge bg-danger">{{ alert.current_quantity }} left</span>
             </div>
-            {% endfor %}
-            <a href="{% url 'inventory:stock_alerts' %}" class="btn btn-sm btn-outline-warning mt-2 w-100">View All Alerts</a>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card h-100 rounded-4" style="background-color: var(--bg-secondary); border: 2px solid var(--border-color);">
+                <div class="p-3">
+                    <p class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 1px;">Today's Profit</p>
+                    <h3 class="fw-bolder text-success mb-0" style="letter-spacing: -1px;">TSH {{ today_profit|floatformat:0|default:"0" }}</h3>
+                    <small class="text-muted">{{ today_profit_margin }}% margin</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card h-100 rounded-4" style="background-color: var(--bg-secondary); border: 2px solid var(--border-color);">
+                <div class="p-3">
+                    <p class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 1px;">Stock Alerts</p>
+                    <h3 class="fw-bolder text-warning mb-0" style="letter-spacing: -1px;">{{ low_stock_count }}</h3>
+                    <small class="text-muted">items low</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card h-100 rounded-4" style="background-color: var(--bg-secondary); border: 2px solid var(--border-color);">
+                <div class="p-3">
+                    <p class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 1px;">Expired Stock</p>
+                    <h3 class="fw-bolder text-danger mb-0" style="letter-spacing: -1px;">{{ expired_count }}</h3>
+                    <small class="text-muted">batches</small>
+                </div>
+            </div>
         </div>
     </div>
-    {% endif %}
 
-    <!-- Expiring Soon -->
-    {% if expiring_soon %}
-    <div class="card mb-3">
-        <div class="card-header bg-info text-white py-2">
-            <strong><i class="bi bi-clock-history me-1"></i> Expiring Soon (30 days)</strong>
+    <!-- Quick Actions Grid -->
+    <h5 class="fw-bold mb-3 text-muted" style="letter-spacing: -0.5px;">Quick Actions</h5>
+    <div class="row g-3 mb-5">
+        <div class="col-6 col-lg-3">
+            <a href="{% url 'sales:pos' %}" class="btn btn-primary w-100 py-4 rounded-4 d-flex flex-column align-items-center justify-content-center transition-all" style="border: 2px solid var(--action-primary);">
+                <i class="bi bi-cart-plus mb-2" style="font-size: 2rem;"></i>
+                <span class="fw-bold fs-6">Point of Sale</span>
+            </a>
         </div>
-        <div class="card-body p-2">
-            {% for batch in expiring_soon %}
-            <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
-                <div>
-                    <span>{{ batch.product.name }}</span>
-                    <small class="d-block text-muted">Batch: {{ batch.batch_number }}</small>
-                </div>
-                <div class="text-end">
-                    <span class="badge bg-{% if batch.days_to_expiry < 7 %}danger{% else %}warning text-dark{% endif %}">
-                        {{ batch.days_to_expiry }} days
-                    </span>
-                    <small class="d-block">{{ batch.quantity }} pcs</small>
-                </div>
-            </div>
-            {% endfor %}
-            <a href="{% url 'reports:expiring_drugs' %}" class="btn btn-sm btn-outline-info mt-2 w-100">View Report</a>
+        <div class="col-6 col-lg-3">
+            <a href="{% url 'products:product_list' %}" class="btn w-100 py-4 rounded-4 d-flex flex-column align-items-center justify-content-center transition-all" style="background-color: var(--bg-secondary); color: var(--text-main); border: 2px solid var(--border-color);">
+                <i class="bi bi-box-seam mb-2 text-info" style="font-size: 2rem;"></i>
+                <span class="fw-bold fs-6">Products</span>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="{% url 'purchases:purchase_order_create' %}" class="btn w-100 py-4 rounded-4 d-flex flex-column align-items-center justify-content-center transition-all" style="background-color: var(--bg-secondary); color: var(--text-main); border: 2px solid var(--border-color);">
+                <i class="bi bi-bag-plus mb-2 text-success" style="font-size: 2rem;"></i>
+                <span class="fw-bold fs-6">New Purchase</span>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="{% url 'reports:daily_sales' %}" class="btn w-100 py-4 rounded-4 d-flex flex-column align-items-center justify-content-center transition-all" style="background-color: var(--bg-secondary); color: var(--text-main); border: 2px solid var(--border-color);">
+                <i class="bi bi-graph-up mb-2 text-warning" style="font-size: 2rem;"></i>
+                <span class="fw-bold fs-6">Reports</span>
+            </a>
         </div>
     </div>
-    {% endif %}
+
+    <div class="row g-4">
+        <!-- Branch Sales Today (if owner) -->
+        {% if branch_sales %}
+        <div class="col-12 col-lg-6">
+            <div class="card h-100 rounded-4" style="background-color: var(--bg-secondary); border: 2px solid var(--border-color);">
+                <div class="card-header bg-transparent border-0 pt-4 pb-2 px-4 d-flex align-items-center">
+                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px;">
+                        <i class="bi bi-buildings fs-5"></i>
+                    </div>
+                    <h4 class="fw-bolder mb-0" style="letter-spacing: -0.5px;">Branch Sales</h4>
+                </div>
+                <div class="card-body px-4 pb-4">
+                    <ul class="list-group list-group-flush">
+                        {% for bs in branch_sales %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-3 border-bottom-dashed" style="background-color: transparent;">
+                            <div class="d-flex align-items-center">
+                                <div class="rounded-circle bg-light text-primary d-flex align-items-center justify-content-center fw-bold me-3 shadow-sm" style="width: 40px; height: 40px; font-size: 14px;">
+                                    {{ bs.branch__name|make_list|first|upper }}
+                                </div>
+                                <span class="fw-bold fs-5 text-dark" style="color: var(--text-main) !important;">{{ bs.branch__name }}</span>
+                            </div>
+                            <span class="fw-bolder fs-4 text-primary">TSH {{ bs.total|floatformat:0 }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Alerts & Expirations -->
+        <div class="col-12 col-lg-6 d-flex flex-column gap-4">
+            {% if low_stock_alerts %}
+            <div class="card rounded-4" style="background-color: var(--bg-secondary); border: 2px solid var(--border-color);">
+                <div class="card-header bg-transparent border-0 pt-4 pb-2 px-4 d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-warning text-dark rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px;">
+                            <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                        </div>
+                        <h4 class="fw-bolder mb-0" style="letter-spacing: -0.5px;">Low Stock</h4>
+                    </div>
+                    <a href="{% url 'inventory:stock_alerts' %}" class="btn btn-sm rounded-pill px-3 fw-bold" style="background-color: var(--bg-subtle); color: var(--text-main);">View All</a>
+                </div>
+                <div class="card-body px-4 pb-4 pt-0">
+                    <ul class="list-group list-group-flush">
+                        {% for alert in low_stock_alerts|slice:":4" %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-3 border-bottom-dashed" style="background-color: transparent;">
+                            <div>
+                                <span class="fw-bold fs-6 d-block" style="color: var(--text-main) !important;">{{ alert.product.name }}</span>
+                                <small class="text-muted"><i class="bi bi-geo-alt me-1"></i>{{ alert.branch.name }}</small>
+                            </div>
+                            <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-3 py-2 shadow-sm border border-danger border-opacity-25 fs-6">{{ alert.current_quantity }} left</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if expiring_soon %}
+            <div class="card rounded-4" style="background-color: var(--bg-secondary); border: 2px solid var(--border-color);">
+                <div class="card-header bg-transparent border-0 pt-4 pb-2 px-4 d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px;">
+                            <i class="bi bi-clock-history fs-5"></i>
+                        </div>
+                        <h4 class="fw-bolder mb-0" style="letter-spacing: -0.5px;">Expiring Soon</h4>
+                    </div>
+                    <a href="{% url 'reports:expiring_drugs' %}" class="btn btn-sm rounded-pill px-3 fw-bold" style="background-color: var(--bg-subtle); color: var(--text-main);">View All</a>
+                </div>
+                <div class="card-body px-4 pb-4 pt-0">
+                    <ul class="list-group list-group-flush">
+                        {% for batch in expiring_soon|slice:":4" %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-3 border-bottom-dashed" style="background-color: transparent;">
+                            <div>
+                                <span class="fw-bold fs-6 d-block" style="color: var(--text-main) !important;">{{ batch.product.name }}</span>
+                                <small class="text-muted">Batch: <span class="font-monospace">{{ batch.batch_number }}</span></small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-{% if batch.days_to_expiry < 7 %}danger{% else %}warning text-dark{% endif %} rounded-pill px-3 py-1 mb-1 shadow-sm">
+                                    {{ batch.days_to_expiry }} days
+                                </span>
+                                <small class="d-block text-muted fw-bold">{{ batch.quantity }} pcs</small>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Most Sold & Least Sold -->
+        <div class="col-12 col-lg-6 d-flex flex-column gap-4">
+            {% if most_sold %}
+            <div class="card rounded-4" style="background-color: var(--bg-secondary); border: 2px solid var(--border-color);">
+                <div class="card-header bg-transparent border-0 pt-4 pb-2 px-4 d-flex align-items-center">
+                    <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px;">
+                        <i class="bi bi-graph-up-arrow fs-5"></i>
+                    </div>
+                    <h4 class="fw-bolder mb-0" style="letter-spacing: -0.5px;">Most Sold (30 days)</h4>
+                </div>
+                <div class="card-body px-4 pb-4 pt-0">
+                    <ul class="list-group list-group-flush">
+                        {% for p in most_sold %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2 border-bottom-dashed" style="background-color: transparent;">
+                            <div class="d-flex align-items-center">
+                                <span class="fw-bold me-2 text-muted">{{ forloop.counter }}.</span>
+                                <span class="fw-bold" style="color: var(--text-main) !important;">{{ p.product__name|truncatechars:30 }}</span>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-1 fs-6">{{ p.total_qty }} pcs</span>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if least_sold %}
+            <div class="card rounded-4" style="background-color: var(--bg-secondary); border: 2px solid var(--border-color);">
+                <div class="card-header bg-transparent border-0 pt-4 pb-2 px-4 d-flex align-items-center">
+                    <div class="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px;">
+                        <i class="bi bi-graph-down-arrow fs-5"></i>
+                    </div>
+                    <h4 class="fw-bolder mb-0" style="letter-spacing: -0.5px;">Least Sold (30 days)</h4>
+                </div>
+                <div class="card-body px-4 pb-4 pt-0">
+                    <ul class="list-group list-group-flush">
+                        {% for p in least_sold %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2 border-bottom-dashed" style="background-color: transparent;">
+                            <div class="d-flex align-items-center">
+                                <span class="fw-bold me-2 text-muted">{{ forloop.counter }}.</span>
+                                <span class="fw-bold" style="color: var(--text-main) !important;">{{ p.product__name|truncatechars:30 }}</span>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-3 py-1 fs-6">{{ p.total_qty }} pcs</span>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if most_profitable %}
+            <div class="card rounded-4" style="background-color: var(--bg-secondary); border: 2px solid var(--border-color);">
+                <div class="card-header bg-transparent border-0 pt-4 pb-2 px-4 d-flex align-items-center">
+                    <div class="bg-warning text-dark rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px;">
+                        <i class="bi bi-trophy-fill fs-5"></i>
+                    </div>
+                    <h4 class="fw-bolder mb-0" style="letter-spacing: -0.5px;">Most Profitable (30 days)</h4>
+                </div>
+                <div class="card-body px-4 pb-4 pt-0">
+                    <ul class="list-group list-group-flush">
+                        {% for p in most_profitable %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2 border-bottom-dashed" style="background-color: transparent;">
+                            <div class="d-flex align-items-center">
+                                <span class="fw-bold me-2 text-muted">{{ forloop.counter }}.</span>
+                                <div>
+                                    <span class="fw-bold d-block" style="color: var(--text-main) !important;">{{ p.name|truncatechars:30 }}</span>
+                                    <small class="text-muted">{{ p.qty }} pcs sold</small>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <span class="fw-bold text-success d-block">TSH {{ p.profit|floatformat:0 }}</span>
+                                <small class="text-muted">profit</small>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
 </div>
+
+<style>
+    .border-bottom-dashed {
+        border-bottom: 2px solid var(--border-color);
+    }
+    .list-group-item:last-child {
+        border-bottom: none;
+    }
+    .transition-all {
+        transition: all 0.3s var(--transition-snappy);
+    }
+    .transition-all:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-lg) !important;
+    }
+    .stat-card {
+        transition: all 0.3s var(--transition-snappy);
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-lg) !important;
+    }
+</style>
 {% endblock %}

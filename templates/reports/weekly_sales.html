@@ -10,7 +10,7 @@
     <div class="row g-2 mb-3">
         <div class="col-6">
             <div class="card bg-primary text-white text-center py-2">
-                <div class="stat-value">KES {{ total|floatformat:0 }}</div>
+                <div class="stat-value">TSH {{ total|floatformat:0 }}</div>
                 <div class="stat-label">Total</div>
             </div>
         </div>
@@ -28,7 +28,7 @@
         <div class="list-group-item p-2 d-flex justify-content-between">
             <span>{{ day.day|date:"l (d M)" }}</span>
             <div class="text-end">
-                <span class="fw-bold d-block">KES {{ day.daily_total|floatformat:0 }}</span>
+                <span class="fw-bold d-block">TSH {{ day.daily_total|floatformat:0 }}</span>
                 <small class="text-muted">{{ day.daily_count }} transactions</small>
             </div>
         </div>

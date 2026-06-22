@@ -1,0 +1,767 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Receive Stock - Be Medics{% endblock %}
+
+{% block extra_head %}
+<style>
+/* Scanner overlay */
+#scanner-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 9999;
+    padding: 20px;
+}
+#scanner-overlay.active { display: flex; align-items: center; justify-content: center; }
+#scanner-box {
+    width: 100%;
+    max-width: 420px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+}
+#reader {
+    width: 100%;
+    aspect-ratio: 4/3;
+    background: #000;
+}
+#reader video { border-radius: 0 !important; }
+/* Scan flash */
+@keyframes scan-flash {
+    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+    100% { box-shadow: 0 0 0 20px rgba(16, 185, 129, 0); }
+}
+.scan-success { animation: scan-flash 0.4s ease-out; }
+/* Receiving list */
+.receipt-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-color);
+    transition: background 0.2s ease;
+}
+.receipt-item:last-child { border-bottom: none; }
+.receipt-item:hover { background: var(--bg-subtle); }
+.receipt-item .item-qty {
+    font-weight: 700;
+    font-size: 1.1rem;
+    min-width: 40px;
+    text-align: center;
+    color: var(--action-primary);
+}
+.receipt-item .item-info { flex: 1; }
+.receipt-item .item-info .item-name { font-weight: 600; }
+.receipt-item .item-info .item-meta { font-size: 0.75rem; color: var(--text-muted); }
+.receipt-item .item-remove {
+    opacity: 0.4;
+    transition: opacity 0.2s;
+    cursor: pointer;
+    padding: 6px;
+}
+.receipt-item .item-remove:hover { opacity: 1; color: var(--danger); }
+/* Search dropdown */
+.search-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    max-height: 300px;
+    overflow-y: auto;
+    z-index: 50;
+    display: none;
+    margin-top: 4px;
+}
+.search-dropdown.show { display: block; }
+.search-result-item {
+    padding: 10px 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: background 0.15s;
+    border-bottom: 1px solid var(--border-color);
+}
+.search-result-item:last-child { border-bottom: none; }
+.search-result-item:hover { background: var(--bg-subtle); }
+.search-result-item .srp-name { font-weight: 600; font-size: 0.9rem; }
+.search-result-item .srp-meta { font-size: 0.75rem; color: var(--text-muted); }
+.search-result-item .srp-barcode { font-size: 0.7rem; color: var(--text-muted); font-family: monospace; }
+/* Quick entry modal */
+.modal-content { background: var(--bg-secondary); color: var(--text-main); }
+.modal-header { border-bottom-color: var(--border-color); }
+.modal-footer { border-top-color: var(--border-color); }
+/* Summary bar */
+.summary-bar {
+    position: sticky;
+    bottom: 0;
+    background: var(--bg-secondary);
+    border-top: 1px solid var(--border-color);
+    padding: 12px 16px;
+}
+/* Step circles inline */
+.receive-step { display: inline-flex; align-items: center; gap: 8px; }
+.receive-step .step-dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 12px;
+    background: var(--bg-subtle); color: var(--text-muted);
+    border: 2px solid var(--border-color);
+    transition: all 0.3s ease;
+}
+.receive-step .step-dot.active { background: var(--action-primary); color: white; border-color: var(--action-primary); }
+.receive-step .step-dot.completed { background: var(--success); color: white; border-color: var(--success); }
+.receive-step .step-label { font-size: 0.75rem; color: var(--text-muted); }
+.receive-step .step-label.active-label { color: var(--text-main); font-weight: 600; }
+/* Entry form inline */
+#entry-form { display: none; }
+#entry-form.show { display: block; }
+/* Tab sync */
+.tab-btn { border-radius: var(--radius-md) var(--radius-md) 0 0 !important; }
+/* Empty state */
+.empty-state { padding: 40px 20px; text-align: center; color: var(--text-muted); }
+.empty-state i { font-size: 3rem; opacity: 0.3; margin-bottom: 12px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <!-- Header -->
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="d-flex align-items-center">
+            <a href="{% url 'inventory:stock_list' %}" class="btn btn-sm btn-outline-secondary me-2">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <h5 class="fw-bold mb-0"><i class="bi bi-box-seam me-2 text-success"></i>Receive Stock</h5>
+        </div>
+        <div class="receive-step">
+            <div class="d-flex align-items-center me-3">
+                <div class="step-dot completed" id="stepDot1">✓</div>
+                <span class="step-label ms-1">Scan</span>
+            </div>
+            <div class="d-flex align-items-center me-3">
+                <div class="step-dot active" id="stepDot2">2</div>
+                <span class="step-label ms-1 active-label" id="stepLabel2">Details</span>
+            </div>
+            <div class="d-flex align-items-center">
+                <div class="step-dot" id="stepDot3">3</div>
+                <span class="step-label ms-1" id="stepLabel3">Confirm</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- All Products Data (embedded for client-side search) -->
+    {{ product_data|json_script:"productData" }}
+
+    <div class="row g-3">
+        <!-- LEFT: Scanner + Search + Entry Form -->
+        <div class="col-lg-7">
+            <!-- Scanner/Search Tabs -->
+            <div class="card mb-3">
+                <div class="card-body p-3">
+                    <!-- Tab bar -->
+                    <div class="d-flex mb-3 border-bottom border-color">
+                        <button class="btn btn-sm btn-link text-decoration-none tab-btn px-3 py-2 active-tab" data-tab="scan" style="border-bottom: 2px solid var(--action-primary); border-radius: 0; color: var(--text-main); font-weight: 600;">
+                            <i class="bi bi-upc-scan me-1"></i> Scan
+                        </button>
+                        <button class="btn btn-sm btn-link text-decoration-none tab-btn px-3 py-2" data-tab="search" style="border-radius: 0; color: var(--text-muted);">
+                            <i class="bi bi-search me-1"></i> Search
+                        </button>
+                    </div>
+
+                    <!-- Tab: Scan -->
+                    <div id="tab-scan" class="tab-content">
+                        <p class="small text-muted mb-2">Point your camera at a barcode, or use a USB scanner to type it in.</p>
+                        <div class="d-flex gap-2">
+                            <button id="openCameraBtn" class="btn btn-success btn-mobile flex-grow-1">
+                                <i class="bi bi-camera-video me-1"></i> Open Camera
+                            </button>
+                            <input type="text" id="barcodeInput" class="form-control" placeholder="Or type/scan barcode..." autocomplete="off" style="font-size: 1rem;">
+                        </div>
+                        <div id="scanFeedback" class="mt-2 small" style="display:none;"></div>
+                    </div>
+
+                    <!-- Tab: Search -->
+                    <div id="tab-search" class="tab-content" style="display:none;">
+                        <div class="position-relative">
+                            <input type="text" id="searchInput" class="form-control" placeholder="Search by product name or generic name..." autocomplete="off" style="font-size: 1rem;">
+                            <div class="search-dropdown" id="searchDropdown">
+                                <!-- Results rendered by JS -->
+                            </div>
+                        </div>
+                        <div id="searchFeedback" class="mt-2 small" style="display:none;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Entry Form (appears after product is found) -->
+            <div id="entry-form" class="card mb-3">
+                <div class="card-header bg-transparent py-2 d-flex align-items-center justify-content-between">
+                    <strong><i class="bi bi-box me-1 text-primary"></i> Product Details</strong>
+                    <span id="entryBarcode" class="small text-muted font-monospace"></span>
+                </div>
+                <div class="card-body p-3">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-primary bg-opacity-10 text-primary rounded-3 d-flex align-items-center justify-content-center me-3" style="width: 52px; height: 52px;">
+                            <i class="bi bi-capsule fs-3"></i>
+                        </div>
+                        <div>
+                            <h6 class="fw-bold mb-0" id="entryProductName">-</h6>
+                            <small class="text-muted" id="entryProductMeta">-</small>
+                        </div>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-4">
+                            <label class="form-label small fw-bold">Quantity</label>
+                            <input type="number" id="fieldQty" class="form-control" min="1" value="1" required>
+                        </div>
+                        <div class="col-8">
+                            <label class="form-label small fw-bold">Batch Number</label>
+                            <input type="text" id="fieldBatch" class="form-control" placeholder="e.g. BATCH-001" required>
+                        </div>
+                    </div>
+                    <div class="row g-2 mt-1">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Expiry Date</label>
+                            <input type="date" id="fieldExpiry" class="form-control">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Cost per Unit (TSH)</label>
+                            <input type="number" id="fieldCost" class="form-control" step="0.5" placeholder="What you paid">
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 mt-3">
+                        <button id="addToListBtn" class="btn btn-primary flex-grow-1">
+                            <i class="bi bi-plus-circle me-1"></i> Add to Receiving List
+                        </button>
+                        <button id="entryCancelBtn" class="btn btn-outline-secondary">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Camera Scanner Overlay -->
+            <div id="scanner-overlay">
+                <div id="scanner-box">
+                    <div class="d-flex align-items-center justify-content-between p-3 border-bottom border-color">
+                        <strong>Scan Barcode</strong>
+                        <button id="closeCameraBtn" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                    <div id="reader"></div>
+                    <div class="p-3 text-center small text-muted">
+                        <i class="bi bi-info-circle me-1"></i> Align barcode within the frame
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Receiving List -->
+        <div class="col-lg-5">
+            <div class="card mb-3" style="min-height: 300px;">
+                <div class="card-header bg-transparent py-2 d-flex align-items-center justify-content-between">
+                    <strong><i class="bi bi-receipt me-1 text-success"></i> Receiving List</strong>
+                    <span class="badge bg-primary rounded-pill" id="itemCount">0</span>
+                </div>
+                <div id="receivingList" class="card-body p-0">
+                    <div class="empty-state" id="emptyState">
+                        <i class="bi bi-box-seam"></i>
+                        <p class="mb-0">No items yet</p>
+                        <small>Scan or search a product to begin</small>
+                    </div>
+                    <div id="itemsContainer" style="display:none;"></div>
+                </div>
+            </div>
+
+            <!-- Summary Bar -->
+            <div class="summary-bar card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-muted">Items: <strong id="totalItems">0</strong></small>
+                        <span class="mx-2 text-muted">|</span>
+                        <small class="text-muted">Total Cost: <strong id="totalCost">0 TSH</strong></small>
+                    </div>
+                    <button id="confirmReceivingBtn" class="btn btn-success" disabled>
+                        <i class="bi bi-check-all me-1"></i> Confirm Receiving
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden form for submission -->
+<form id="receiveForm" method="POST" action="{% url 'inventory:receive_stock' %}" style="display:none;">
+    {% csrf_token %}
+    <input type="hidden" name="items_json" id="itemsJsonInput">
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // ============ DATA ============
+    const products = JSON.parse(document.getElementById('productData').textContent);
+    const receivingList = [];  // { product_id, name, barcode, qty, batch, expiry, cost, unit_cost }
+
+    // ============ DOM REFS ============
+    const barcodeInput = document.getElementById('barcodeInput');
+    const searchInput = document.getElementById('searchInput');
+    const searchDropdown = document.getElementById('searchDropdown');
+    const entryForm = document.getElementById('entry-form');
+    const entryProductName = document.getElementById('entryProductName');
+    const entryProductMeta = document.getElementById('entryProductMeta');
+    const entryBarcode = document.getElementById('entryBarcode');
+    const fieldQty = document.getElementById('fieldQty');
+    const fieldBatch = document.getElementById('fieldBatch');
+    const fieldExpiry = document.getElementById('fieldExpiry');
+    const fieldCost = document.getElementById('fieldCost');
+    const addToListBtn = document.getElementById('addToListBtn');
+    const entryCancelBtn = document.getElementById('entryCancelBtn');
+    const itemsContainer = document.getElementById('itemsContainer');
+    const emptyState = document.getElementById('emptyState');
+    const itemCount = document.getElementById('itemCount');
+    const totalItems = document.getElementById('totalItems');
+    const totalCost = document.getElementById('totalCost');
+    const confirmBtn = document.getElementById('confirmReceivingBtn');
+    const receiveForm = document.getElementById('receiveForm');
+    const itemsJsonInput = document.getElementById('itemsJsonInput');
+    const openCameraBtn = document.getElementById('openCameraBtn');
+    const closeCameraBtn = document.getElementById('closeCameraBtn');
+    const scannerOverlay = document.getElementById('scanner-overlay');
+    const scanFeedback = document.getElementById('scanFeedback');
+    const searchFeedback = document.getElementById('searchFeedback');
+
+    let currentProduct = null;
+    let html5Scanner = null;
+    let isScanning = false;
+
+    // ============ TAB SWITCHING ============
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const tab = this.dataset.tab;
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.style.borderBottom = 'none';
+                b.style.color = 'var(--text-muted)';
+                b.style.fontWeight = 'normal';
+            });
+            this.style.borderBottom = '2px solid var(--action-primary)';
+            this.style.color = 'var(--text-color)';
+            this.style.fontWeight = '600';
+
+            document.querySelectorAll('.tab-content').forEach(tc => tc.style.display = 'none');
+            document.getElementById('tab-' + tab).style.display = '';
+
+            // Focus appropriate input
+            if (tab === 'scan') barcodeInput.focus();
+            else searchInput.focus();
+        });
+    });
+
+    // ============ USB SCANNER / MANUAL BARCODE ============
+    let scanBuffer = '';
+    let lastCharTime = 0;
+
+    barcodeInput.addEventListener('keydown', function(e) {
+        const now = Date.now();
+        if (now - lastCharTime > 100) scanBuffer = '';
+        lastCharTime = now;
+
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const code = this.value.trim() || scanBuffer;
+            if (code.length >= 3) {
+                lookupProduct(code);
+            }
+            scanBuffer = '';
+            this.value = '';
+        } else if (e.key.length === 1) {
+            scanBuffer += e.key;
+        }
+    });
+
+    // Also handle paste (for USB scanners that paste)
+    barcodeInput.addEventListener('input', function() {
+        const val = this.value.trim();
+        // If value looks like a full barcode (>= 8 chars) and arrived in one go, treat as scan
+        if (val.length >= 8 && Date.now() - lastCharTime < 50) {
+            lookupProduct(val);
+            this.value = '';
+        }
+    });
+
+    // ============ SEARCH ============
+    searchInput.addEventListener('input', function() {
+        const query = this.value.toLowerCase().trim();
+        if (query.length < 1) {
+            searchDropdown.classList.remove('show');
+            return;
+        }
+
+        const matches = products.filter(p => 
+            p.name.toLowerCase().includes(query) ||
+            (p.generic && p.generic.toLowerCase().includes(query)) ||
+            p.barcode.includes(query)
+        ).slice(0, 15);
+
+        if (matches.length === 0) {
+            searchDropdown.classList.remove('show');
+            return;
+        }
+
+        searchDropdown.innerHTML = matches.map(p => `
+            <div class="search-result-item" data-id="${p.id}" data-barcode="${p.barcode}">
+                <div class="flex-grow-1">
+                    <div class="srp-name">${p.name}</div>
+                    <div class="srp-meta">${p.generic || ''} — TSH ${Number(p.price).toLocaleString()}/unit</div>
+                    <div class="srp-barcode">${p.barcode}</div>
+                </div>
+                <i class="bi bi-plus-circle text-primary" style="font-size: 1.2rem;"></i>
+            </div>
+        `).join('');
+
+        searchDropdown.classList.add('show');
+
+        searchDropdown.querySelectorAll('.search-result-item').forEach(el => {
+            el.addEventListener('click', function() {
+                const id = parseInt(this.dataset.id);
+                const product = products.find(p => p.id === id);
+                if (product) {
+                    searchDropdown.classList.remove('show');
+                    searchInput.value = '';
+                    showEntryForm(product);
+                }
+            });
+        });
+    });
+
+    // Close search dropdown on click outside
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('#tab-search')) {
+            searchDropdown.classList.remove('show');
+        }
+    });
+
+    // ============ CAMERA SCANNER ============
+    openCameraBtn.addEventListener('click', function() {
+        scannerOverlay.classList.add('active');
+        startCameraScanner();
+    });
+
+    closeCameraBtn.addEventListener('click', function() {
+        closeScanner();
+    });
+
+    scannerOverlay.addEventListener('click', function(e) {
+        if (e.target === this) closeScanner();
+    });
+
+    function startCameraScanner() {
+        if (isScanning) return;
+        const readerEl = document.getElementById('reader');
+        readerEl.innerHTML = '';
+        html5Scanner = new Html5Qrcode("reader");
+        html5Scanner.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 280, height: 180 } },
+            function(decodedText) {
+                closeScanner();
+                lookupProduct(decodedText);
+            },
+            function() {}
+        ).then(() => {
+            isScanning = true;
+        }).catch(err => {
+            alert('Could not access camera. Check permissions or type the barcode manually.');
+            closeScanner();
+        });
+    }
+
+    function closeScanner() {
+        if (html5Scanner && isScanning) {
+            html5Scanner.stop().then(() => {
+                isScanning = false;
+                scannerOverlay.classList.remove('active');
+            });
+        } else {
+            scannerOverlay.classList.remove('active');
+        }
+    }
+
+    // ============ PRODUCT LOOKUP ============
+    function lookupProduct(barcode) {
+        showFeedback('scanFeedback', `<i class="bi bi-search me-1"></i> Looking up <strong>${barcode}</strong>...`, 'text-info');
+
+        // Try local first
+        const product = products.find(p => p.barcode === barcode);
+        if (product) {
+            setTimeout(() => {
+                hideFeedback('scanFeedback');
+                showEntryForm(product);
+            }, 200);
+            return;
+        }
+
+        // Fallback: server lookup (maybe it's not in pre-loaded list)
+        fetch(`/inventory/api/lookup-barcode/?barcode=${encodeURIComponent(barcode)}`)
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    const p = data.product;
+                    showEntryForm({
+                        id: p.id,
+                        name: p.name,
+                        barcode: p.barcode,
+                        generic: '',
+                        price: p.selling_price,
+                        cost_price: p.cost_price,
+                        manufacturer: p.manufacturer
+                    });
+                    hideFeedback('scanFeedback');
+                } else {
+                    showFeedback('scanFeedback', `<i class="bi bi-exclamation-circle me-1 text-danger"></i> Product not found for barcode <strong>${barcode}</strong>`, 'text-danger');
+                    setTimeout(() => hideFeedback('scanFeedback'), 3000);
+                }
+            })
+            .catch(() => {
+                showFeedback('scanFeedback', '<i class="bi bi-exclamation-circle me-1 text-danger"></i> Network error', 'text-danger');
+            });
+    }
+
+    // ============ ENTRY FORM ============
+    function showEntryForm(product) {
+        currentProduct = product;
+        entryProductName.textContent = product.name;
+        entryProductMeta.textContent = product.generic 
+            ? `${product.generic} — TSH ${Number(product.price).toLocaleString()}/unit`
+            : `TSH ${Number(product.price).toLocaleString()}/unit`;
+        entryBarcode.textContent = `Barcode: ${product.barcode}`;
+        
+        // Pre-fill cost from product's cost_price if available
+        if (product.cost_price && product.cost_price > 0) {
+            fieldCost.value = product.cost_price;
+        } else {
+            fieldCost.value = '';
+        }
+
+        // Set default expiry to 2 years from now
+        const defaultExpiry = new Date();
+        defaultExpiry.setFullYear(defaultExpiry.getFullYear() + 2);
+        fieldExpiry.value = defaultExpiry.toISOString().split('T')[0];
+
+        fieldQty.value = 1;
+        fieldBatch.value = '';
+        fieldQty.focus();
+
+        entryForm.classList.add('show');
+        entryForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        updateStepDots(2);
+    }
+
+    entryCancelBtn.addEventListener('click', function() {
+        resetEntryForm();
+    });
+
+    function resetEntryForm() {
+        currentProduct = null;
+        entryForm.classList.remove('show');
+    }
+
+    // ============ ADD TO RECEIVING LIST ============
+    addToListBtn.addEventListener('click', function() {
+        if (!currentProduct) return;
+
+        const qty = parseInt(fieldQty.value);
+        const batch = fieldBatch.value.trim();
+        const expiry = fieldExpiry.value;
+        const cost = parseFloat(fieldCost.value) || 0;
+
+        if (!qty || qty < 1) {
+            showFeedback('searchFeedback', 'Please enter a valid quantity.', 'text-danger');
+            setTimeout(() => hideFeedback('searchFeedback'), 2000);
+            return;
+        }
+        if (!batch) {
+            showFeedback('searchFeedback', 'Batch number is required.', 'text-danger');
+            setTimeout(() => hideFeedback('searchFeedback'), 2000);
+            fieldBatch.focus();
+            return;
+        }
+        if (!expiry) {
+            showFeedback('searchFeedback', 'Expiry date is required.', 'text-danger');
+            setTimeout(() => hideFeedback('searchFeedback'), 2000);
+            fieldExpiry.focus();
+            return;
+        }
+
+        receivingList.push({
+            product_id: currentProduct.id,
+            name: currentProduct.name,
+            barcode: currentProduct.barcode,
+            qty: qty,
+            batch: batch,
+            expiry: expiry,
+            cost: cost * qty,
+            unit_cost: cost
+        });
+
+        renderReceivingList();
+        resetEntryForm();
+
+        // Show success feedback
+        showFeedback('scanFeedback', `<i class="bi bi-check-circle text-success me-1"></i> Added <strong>${qty}</strong> × ${currentProduct.name}`, 'text-success');
+        setTimeout(() => hideFeedback('scanFeedback'), 2000);
+
+        // Focus back on barcode for fast scanning
+        barcodeInput.focus();
+    });
+
+    // Allow Enter key in entry form fields to trigger add
+    document.querySelectorAll('#entry-form input').forEach(inp => {
+        inp.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addToListBtn.click();
+            }
+        });
+    });
+
+    // ============ RENDER RECEIVING LIST ============
+    function renderReceivingList() {
+        if (receivingList.length === 0) {
+            emptyState.style.display = '';
+            itemsContainer.style.display = 'none';
+            itemCount.textContent = '0';
+            totalItems.textContent = '0';
+            totalCost.textContent = '0 TSH';
+            confirmBtn.disabled = true;
+            updateStepDots(1);
+            return;
+        }
+
+        emptyState.style.display = 'none';
+        itemsContainer.style.display = '';
+
+        let totalCostVal = 0;
+
+        itemsContainer.innerHTML = receivingList.map((item, index) => {
+            const itemTotal = item.cost;
+            totalCostVal += itemTotal;
+            return `
+                <div class="receipt-item">
+                    <div class="item-qty">${item.qty}</div>
+                    <div class="item-info">
+                        <div class="item-name">${item.name}</div>
+                        <div class="item-meta">
+                            Batch: ${item.batch} &middot; Exp: ${item.expiry} &middot; 
+                            ${Number(item.unit_cost).toLocaleString()} TSH/unit
+                        </div>
+                    </div>
+                    <div class="text-end me-2">
+                        <div class="fw-bold" style="font-size: 0.85rem;">${Number(itemTotal).toLocaleString()} TSH</div>
+                    </div>
+                    <div class="item-remove" data-index="${index}">
+                        <i class="bi bi-x-lg"></i>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        itemCount.textContent = receivingList.length;
+        totalItems.textContent = receivingList.length;
+        totalCost.textContent = `${Number(totalCostVal).toLocaleString()} TSH`;
+        confirmBtn.disabled = false;
+
+        updateStepDots(3);
+
+        // Remove handlers
+        document.querySelectorAll('.item-remove').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const idx = parseInt(this.dataset.index);
+                receivingList.splice(idx, 1);
+                renderReceivingList();
+            });
+        });
+    }
+
+    // ============ CONFIRM RECEIVING ============
+    confirmBtn.addEventListener('click', function() {
+        if (receivingList.length === 0) return;
+
+        if (!confirm(`Confirm receiving ${receivingList.length} item(s) into stock?`)) return;
+
+        // Build JSON payload
+        const items = receivingList.map(item => ({
+            product_id: item.product_id,
+            quantity: item.qty,
+            batch_number: item.batch,
+            expiry_date: item.expiry,
+            purchase_price: item.unit_cost
+        }));
+
+        itemsJsonInput.value = JSON.stringify(items);
+        receiveForm.submit();
+    });
+
+    // ============ STEP DOTS ============
+    function updateStepDots(step) {
+        for (let i = 1; i <= 3; i++) {
+            const dot = document.getElementById('stepDot' + i);
+            const label = document.getElementById('stepLabel' + i);
+            dot.classList.remove('active', 'completed');
+            if (label) label.classList.remove('active-label');
+            if (i < step) {
+                dot.classList.add('completed');
+                dot.textContent = '✓';
+            } else if (i === step) {
+                dot.classList.add('active');
+                dot.textContent = i;
+                if (label) label.classList.add('active-label');
+            } else {
+                dot.textContent = i;
+            }
+        }
+    }
+
+    // ============ FEEDBACK HELPERS ============
+    function showFeedback(id, html, cls) {
+        const el = document.getElementById(id);
+        if (el) {
+            el.innerHTML = html;
+            el.className = 'mt-2 small ' + (cls || '');
+            el.style.display = '';
+        }
+    }
+
+    function hideFeedback(id) {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+    }
+
+    // ============ KEYBOARD SHORTCUTS ============
+    document.addEventListener('keydown', function(e) {
+        // Ctrl+F or Cmd+F to focus search
+        if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+            e.preventDefault();
+            document.querySelector('[data-tab="search"]').click();
+            searchInput.focus();
+        }
+        // Escape to close entry form or scanner
+        if (e.key === 'Escape') {
+            if (scannerOverlay.classList.contains('active')) closeScanner();
+            else if (entryForm.classList.contains('show')) resetEntryForm();
+        }
+    });
+
+    // Focus barcode input on load for fast scanning
+    barcodeInput.focus();
+});
+</script>
+{% endblock %}

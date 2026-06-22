@@ -8,48 +8,51 @@
     <div class="row justify-content-center align-items-center" style="min-height: 100vh;">
         <div class="col-10 col-sm-8 col-md-6 col-lg-4">
             <div class="text-center mb-4">
-                <img src="{% static 'img/logo.svg' %}" alt="Be Medics" height="80" class="mb-2">
-                <h4 class="fw-bold">Be Medics</h4>
-                <p class="text-muted">Medical & Cosmetics POS</p>
+                <div class="mx-auto rounded-circle bg-brand d-flex align-items-center justify-content-center mb-3" style="width: 72px; height: 72px;">
+                    <span class="fw-bold text-white fs-3">BM</span>
+                </div>
+                <h4 class="fw-bold">Be<span style="color: var(--brand-primary);">Medics</span></h4>
+                <p class="text-muted">Medical &amp; Cosmetics POS</p>
             </div>
             
-            <div class="card shadow-sm">
+            <div class="card shadow-lg border-0">
                 <div class="card-body p-4">
-                    <h5 class="card-title text-center mb-3">Sign In</h5>
+                    <h5 class="fw-bold text-center mb-3">Sign In</h5>
                     
                     <form method="post">
                         {% csrf_token %}
                         
                         <div class="mb-3">
-                            <label class="form-label">Username</label>
+                            <label for="id_username" class="form-label fw-semibold small">Username</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-person"></i></span>
-                                <input type="text" name="username" class="form-control" required autofocus>
+                                <input type="text" name="username" id="id_username" class="form-control" required autofocus placeholder="Enter username">
                             </div>
                         </div>
                         
                         <div class="mb-3">
-                            <label class="form-label">Password</label>
+                            <label for="id_password" class="form-label fw-semibold small">Password</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-lock"></i></span>
-                                <input type="password" name="password" class="form-control" required>
+                                <input type="password" name="password" id="id_password" class="form-control" required placeholder="Enter password">
                             </div>
                         </div>
                         
                         {% if form.errors %}
-                        <div class="alert alert-danger py-2">
-                            <small><i class="bi bi-exclamation-circle me-1"></i> Invalid username or password</small>
+                        <div class="alert alert-danger py-2 small d-flex align-items-center">
+                            <i class="bi bi-exclamation-circle me-2 flex-shrink-0"></i>
+                            <span>Invalid username or password</span>
                         </div>
                         {% endif %}
                         
-                        <button type="submit" class="btn btn-primary btn-mobile w-100">
+                        <button type="submit" class="btn btn-brand btn-mobile w-100">
                             <i class="bi bi-box-arrow-in-right me-2"></i> Sign In
                         </button>
                     </form>
                 </div>
             </div>
             
-            <p class="text-center text-muted mt-3">
+            <p class="text-center text-muted mt-4">
                 <small>Be Medics POS System v1.0</small>
             </p>
         </div>
@@ -59,7 +62,8 @@
 
 {% block extra_head %}
 <style>
-    body { background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%); }
-    .card { border: none; }
+    body { 
+        background: linear-gradient(135deg, var(--bg-app) 0%, color-mix(in srgb, var(--brand-primary) 5%, var(--bg-app)) 100%); 
+    }
 </style>
 {% endblock %}

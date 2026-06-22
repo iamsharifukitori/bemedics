@@ -10,7 +10,7 @@
     <div class="row g-2 mb-3">
         <div class="col-4">
             <div class="card bg-primary text-white text-center py-2">
-                <div class="stat-value">KES {{ total|floatformat:0 }}</div>
+                <div class="stat-value">TSH {{ total|floatformat:0 }}</div>
                 <div class="stat-label">Total</div>
             </div>
         </div>
@@ -22,7 +22,7 @@
         </div>
         <div class="col-4">
             <div class="card bg-info text-white text-center py-2">
-                <div class="stat-value">KES {{ total|default:0|floatformat:0 }}</div>
+                <div class="stat-value">TSH {{ total|default:0|floatformat:0 }}</div>
                 <div class="stat-label">Avg/Week</div>
             </div>
         </div>
@@ -34,7 +34,7 @@
         <div class="list-group-item p-2 d-flex justify-content-between">
             <span>Week of {{ week.week|date:"d M" }}</span>
             <div class="text-end">
-                <span class="fw-bold d-block">KES {{ week.weekly_total|floatformat:0 }}</span>
+                <span class="fw-bold d-block">TSH {{ week.weekly_total|floatformat:0 }}</span>
                 <small class="text-muted">{{ week.weekly_count }} transactions</small>
             </div>
         </div>
@@ -48,7 +48,7 @@
         {% for pm in payments_method %}
         <div class="list-group-item p-2 d-flex justify-content-between">
             <span>{{ pm.payments__method|title }}</span>
-            <span class="fw-bold">KES {{ pm.total|floatformat:0 }}</span>
+            <span class="fw-bold">TSH {{ pm.total|floatformat:0 }}</span>
         </div>
         {% empty %}
         <p class="text-muted text-center py-2">No payments data</p>

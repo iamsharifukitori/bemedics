@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Format number as currency
 function formatCurrency(amount) {
-    return 'KES ' + Number(amount).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return 'TSH ' + Number(amount).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 // Show toast notification

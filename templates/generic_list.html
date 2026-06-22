@@ -30,7 +30,7 @@
             {% if item.current_balance is defined %}
             <div class="mt-1">
                 <span class="badge bg-{% if item.current_balance > 0 %}warning text-dark{% else %}success{% endif %}">
-                    Balance: KES {{ item.current_balance|floatformat:0 }}
+                    Balance: TSH {{ item.current_balance|floatformat:0 }}
                 </span>
             </div>
             {% endif %}
