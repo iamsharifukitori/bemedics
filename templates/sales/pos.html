@@ -461,6 +461,7 @@ function addProductToCart(barcode) {
                         price: product.price,
                         quantity: 1,
                         stock: product.stock,
+                        unit: product.selling_unit || 'pcs',
                     });
                 }
                 
@@ -486,13 +487,13 @@ function renderCart() {
     }
     
     empty.style.display = 'none';
-    let html = '';
+        let html = '';
     cart.forEach((item, index) => {
         html += `
             <div class="pos-cart-item d-flex justify-content-between align-items-center">
                 <div class="flex-grow-1">
                     <strong class="d-block">${item.name}</strong>
-                    <small class="text-muted">@ ${formatCurrency(item.price)} each</small>
+                    <small class="text-muted">@ ${formatCurrency(item.price)} / ${item.unit || 'pcs'}</small>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <button class="btn btn-sm btn-qty" onclick="changeQty(${index}, -1)">-</button>

@@ -25,6 +25,12 @@
                 </div>
                 {% endfor %}
                 
+                <!-- Unit conversion preview -->
+                <div class="card bg-light p-3 mb-3" id="unitPreview" style="display:none;">
+                    <small class="fw-bold text-muted"><i class="bi bi-arrow-left-right me-1"></i>Unit Conversion Preview</small>
+                    <div id="unitPreviewContent" class="mt-1 small"></div>
+                </div>
+
                 <div class="d-grid gap-2 mt-3">
                     <button type="submit" class="btn btn-primary btn-mobile">
                         <i class="bi bi-check-circle me-1"></i> Save
@@ -43,9 +49,6 @@ document.addEventListener('DOMContentLoaded', function() {
     // Auto-load subcategories and brands based on category
     const subcatField = document.querySelector('[name=subcategory]');
     const brandField = document.querySelector('[name=brand]');
-    const catField = document.querySelector('[name=brand]'); // Brand's related category via subcategory
-    
-    // If subcategory changes, filter brands
     if (subcatField) {
         subcatField.addEventListener('change', function() {
             const subcatId = this.value;
@@ -61,6 +64,43 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     }
+
+    // Unit conversion preview
+    const sellingUnit = document.querySelector('[name=selling_unit]');
+    const purchaseUnit = document.querySelector('[name=purchase_unit]');
+    const unitsField = document.querySelector('[name=units_per_purchase_unit]');
+    const previewBox = document.getElementById('unitPreview');
+    const previewContent = document.getElementById('unitPreviewContent');
+
+    function updateUnitPreview() {
+        const sUnit = sellingUnit?.value || 'piece';
+        const pUnit = purchaseUnit?.value || 'piece';
+        const perUnit = parseFloat(unitsField?.value) || 1;
+        const sellingPrice = parseFloat(document.querySelector('[name=selling_price]')?.value) || 0;
+        const costPrice = parseFloat(document.querySelector('[name=cost_price]')?.value) || 0;
+
+        if (perUnit > 1) {
+            previewBox.style.display = 'block';
+            previewContent.innerHTML = `
+                <span class="d-block">1 <strong>${pUnit}</strong> = <strong>${perUnit}</strong> ${sUnit}s</span>
+                <span class="d-block text-muted">Selling: TSH ${(sellingPrice * perUnit).toFixed(2)} per ${pUnit} (TSH ${sellingPrice.toFixed(2)} per ${sUnit})</span>
+                <span class="d-block text-muted">Cost: TSH ${(costPrice * perUnit).toFixed(2)} per ${pUnit} (TSH ${costPrice.toFixed(2)} per ${sUnit})</span>
+            `;
+        } else {
+            previewBox.style.display = 'none';
+            previewContent.innerHTML = `<span class="text-muted">Single unit product — 1 ${pUnit} = 1 ${sUnit}. No conversion needed.</span>`;
+            previewBox.style.display = 'block';
+        }
+    }
+
+    [sellingUnit, purchaseUnit, unitsField].forEach(el => {
+        if (el) el.addEventListener('change', updateUnitPreview);
+    });
+    document.querySelector('[name=selling_price]')?.addEventListener('input', updateUnitPreview);
+    document.querySelector('[name=cost_price]')?.addEventListener('input', updateUnitPreview);
+
+    updateUnitPreview();
 });
 </script>
 {% endblock %}
+

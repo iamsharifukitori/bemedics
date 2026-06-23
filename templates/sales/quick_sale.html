@@ -1,0 +1,500 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Quick Sale - Be Medics{% endblock %}
+
+{% block extra_head %}
+<style>
+.quick-sale-product-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.quick-sale-product-card:hover {
+    border-color: var(--action-primary);
+    box-shadow: 0 2px 12px rgba(37,99,235,0.1);
+    transform: translateY(-1px);
+}
+.quick-sale-product-card.selected {
+    border-color: var(--action-primary);
+    background: rgba(37,99,235,0.05);
+}
+.unit-badge {
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+.cart-item {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    transition: all 0.2s ease;
+}
+.cart-item:hover {
+    border-color: var(--action-primary);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 mt-3">
+    <div class="d-flex align-items-center mb-3">
+        <a href="{% url 'core:dashboard' %}" class="btn btn-sm btn-outline-secondary me-2">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <h5 class="fw-bold mb-0"><i class="bi bi-pencil-square me-2 text-primary"></i>Quick Sale (Manual Entry)</h5>
+    </div>
+
+    {{ products_json|json_script:"productsData" }}
+
+    <div class="row g-3">
+        <!-- LEFT: Product Selection -->
+        <div class="col-12 col-md-7">
+            <!-- Search -->
+            <div class="card mb-2">
+                <div class="card-body p-2">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" id="productSearch" class="form-control" placeholder="Search by name or barcode..." autofocus>
+                        <button class="btn btn-outline-secondary" type="button" id="clearSearch">Clear</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Product Grid -->
+            <div class="row g-2" id="productGrid">
+                {% comment %}Products rendered by JS{% endcomment %}
+            </div>
+        </div>
+
+        <!-- RIGHT: Cart & Checkout -->
+        <div class="col-12 col-md-5">
+            <!-- Customer -->
+            <div class="card mb-2">
+                <div class="card-header bg-transparent py-2">
+                    <strong><i class="bi bi-person me-1"></i> Customer (Optional)</strong>
+                </div>
+                <div class="card-body p-2">
+                    <select id="customerSelect" class="form-select form-select-sm">
+                        <option value="">Walk-in Customer</option>
+                        {% for c in customers %}
+                        <option value="{{ c.id }}" data-limit="{{ c.credit_limit }}" data-balance="{{ c.current_balance }}">
+                            {{ c.name }} — TSH {{ c.current_balance|floatformat:0 }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Cart Items -->
+            <div class="card mb-2">
+                <div class="card-header bg-transparent py-2 d-flex justify-content-between">
+                    <strong><i class="bi bi-basket me-1"></i> Sale Items</strong>
+                    <span class="badge bg-primary rounded-pill" id="cartCount">0</span>
+                </div>
+                <div class="card-body p-2" id="cartContainer" style="min-height: 120px; max-height: 300px; overflow-y: auto;">
+                    <div class="text-center text-muted py-4" id="emptyCart">
+                        <i class="bi bi-cart-plus" style="font-size: 2rem;"></i>
+                        <p class="mt-1 small">Select products to add to sale</p>
+                    </div>
+                    <div id="cartItems"></div>
+                </div>
+            </div>
+
+            <!-- Totals -->
+            <div class="card mb-2">
+                <div class="card-body p-3">
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold">Discount (TSH):</label>
+                        <input type="number" id="discountInput" class="form-control form-control-sm" value="0" min="0" step="50">
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Subtotal:</span>
+                        <span id="subtotalDisplay" class="fw-bold">TSH 0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1 text-danger">
+                        <span>Discount:</span>
+                        <span id="discountDisplay">- TSH 0.00</span>
+                    </div>
+                    <hr class="my-1">
+                    <div class="d-flex justify-content-between fs-5 fw-bold">
+                        <span>Total:</span>
+                        <span id="totalDisplay" class="text-primary">TSH 0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment -->
+            <div class="card mb-2">
+                <div class="card-header bg-transparent py-2">
+                    <strong><i class="bi bi-credit-card me-1"></i> Payment</strong>
+                </div>
+                <div class="card-body p-2">
+                    <div class="row g-2 mb-2">
+                        <div class="col-4">
+                            <button class="btn btn-outline-success w-100 payment-btn" data-method="cash" onclick="togglePayment(this)">
+                                <i class="bi bi-cash d-block fs-4"></i>
+                                <small>Cash</small>
+                            </button>
+                        </div>
+                        <div class="col-4">
+                            <button class="btn btn-outline-info w-100 payment-btn" data-method="mpesa" onclick="togglePayment(this)">
+                                <i class="bi bi-phone d-block fs-4"></i>
+                                <small>M-Pesa</small>
+                            </button>
+                        </div>
+                        <div class="col-4">
+                            <button class="btn btn-outline-warning w-100 payment-btn" data-method="card" onclick="togglePayment(this)">
+                                <i class="bi bi-credit-card-2-front d-block fs-4"></i>
+                                <small>Card</small>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="paymentDetails" style="display:none;">
+                        <div class="input-group input-group-sm mb-1">
+                            <span class="input-group-text">Amount</span>
+                            <input type="number" id="paymentAmount" class="form-control" placeholder="Amount received">
+                        </div>
+                        <div class="input-group input-group-sm mb-1" id="paymentRefGroup" style="display:none;">
+                            <span class="input-group-text">Reference</span>
+                            <input type="text" id="paymentRef" class="form-control" placeholder="Transaction ref...">
+                        </div>
+                        <div id="changeInfo" class="alert alert-success d-none py-1 small">
+                            Change: TSH <span id="changeAmount">0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Complete -->
+            <button class="btn btn-success btn-lg w-100" id="completeSaleBtn" disabled onclick="completeSale()">
+                <i class="bi bi-check-circle me-1"></i> Complete Sale
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Receipt Modal -->
+<div class="modal fade" id="receiptModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title"><i class="bi bi-receipt me-1"></i> Receipt</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-2 text-center">
+                <div class="py-3">
+                    <i class="bi bi-check-circle-fill text-success" style="font-size: 4rem;"></i>
+                    <h5 class="mt-2">Sale Complete!</h5>
+                    <p class="mb-1">Receipt: <strong id="receiptNumber"></strong></p>
+                    <p>Change: TSH <span id="receiptChange">0.00</span></p>
+                </div>
+                <div class="d-grid gap-2">
+                    <a class="btn btn-primary" id="receiptPrintBtn" href="#" target="_blank">
+                        <i class="bi bi-printer me-1"></i> Print Receipt
+                    </a>
+                    <button class="btn btn-outline-secondary" onclick="startNewSale()">
+                        <i class="bi bi-plus-circle me-1"></i> New Sale
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// ===== DATA =====
+const allProducts = JSON.parse(document.getElementById('productsData').textContent);
+let cart = [];
+let selectedPayments = {};
+
+// ===== FORMAT CURRENCY =====
+function formatCurrency(n) {
+    return 'TSH ' + Number(n).toLocaleString('en-KE', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+// ===== RENDER PRODUCT GRID =====
+function renderProducts(query) {
+    const grid = document.getElementById('productGrid');
+    const filtered = query
+        ? allProducts.filter(p => 
+            p.name.toLowerCase().includes(query) || 
+            p.barcode.includes(query)
+          )
+        : allProducts;
+    
+    if (filtered.length === 0) {
+        grid.innerHTML = '<div class="col-12"><div class="text-center text-muted py-4"><i class="bi bi-search" style="font-size:2rem;"></i><p class="mt-2">No products found</p></div></div>';
+        return;
+    }
+    
+    grid.innerHTML = filtered.map(p => `
+        <div class="col-6 col-md-4">
+            <div class="quick-sale-product-card" data-id="${p.id}" onclick="selectProduct(${p.id})">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                    <small class="text-muted" style="font-size:9px;">${p.barcode}</small>
+                    ${p.is_multi_unit 
+                        ? `<span class="unit-badge bg-warning text-dark">${p.purchase_unit}→${p.selling_unit}</span>` 
+                        : `<span class="unit-badge bg-success">${p.selling_unit}</span>`
+                    }
+                </div>
+                <h6 class="fw-bold mb-1" style="font-size:13px;">${p.name}</h6>
+                <div class="fw-bold text-primary fs-6">${formatCurrency(p.price)}</div>
+                <small class="text-muted d-block" style="font-size:9px;">per ${p.selling_unit}</small>
+                ${p.is_multi_unit 
+                    ? `<small class="d-block text-info" style="font-size:8px;">1 ${p.purchase_unit} = ${p.per_unit} ${p.selling_unit}s</small>`
+                    : ''
+                }
+            </div>
+        </div>
+    `).join('');
+}
+
+// ===== SEARCH =====
+document.getElementById('productSearch').addEventListener('input', function() {
+    renderProducts(this.value.toLowerCase());
+});
+document.getElementById('clearSearch').addEventListener('click', function() {
+    document.getElementById('productSearch').value = '';
+    renderProducts('');
+    document.getElementById('productSearch').focus();
+});
+
+// ===== SELECT PRODUCT =====
+function selectProduct(productId) {
+    const product = allProducts.find(p => p.id === productId);
+    if (!product) return;
+
+    // Check if already in cart
+    const existing = cart.find(item => item.product_id === productId);
+    if (existing) {
+        existing.quantity += 1;
+    } else {
+        cart.push({
+            product_id: product.id,
+            name: product.name,
+            barcode: product.barcode,
+            price: product.price,
+            quantity: 1,
+            selling_unit: product.selling_unit,
+        });
+    }
+    
+    renderCart();
+    highlightProduct(productId);
+}
+
+function highlightProduct(id) {
+    document.querySelectorAll('.quick-sale-product-card').forEach(el => {
+        el.classList.toggle('selected', parseInt(el.dataset.id) === id);
+    });
+    setTimeout(() => {
+        document.querySelectorAll('.quick-sale-product-card').forEach(el => el.classList.remove('selected'));
+    }, 1000);
+}
+
+// ===== RENDER CART =====
+function renderCart() {
+    const container = document.getElementById('cartItems');
+    const empty = document.getElementById('emptyCart');
+    const count = document.getElementById('cartCount');
+    
+    count.textContent = cart.length;
+    
+    if (cart.length === 0) {
+        empty.style.display = '';
+        container.innerHTML = '';
+        document.getElementById('completeSaleBtn').disabled = true;
+        updateTotals();
+        return;
+    }
+    
+    empty.style.display = 'none';
+    
+    container.innerHTML = cart.map((item, idx) => `
+        <div class="cart-item d-flex align-items-center gap-2">
+            <div class="flex-grow-1">
+                <strong class="d-block" style="font-size:13px;">${item.name}</strong>
+                <small class="text-muted">@ ${formatCurrency(item.price)}/${item.selling_unit}</small>
+            </div>
+            <div class="d-flex align-items-center gap-1">
+                <button class="btn btn-sm btn-outline-secondary" onclick="changeQty(${idx}, -1)" style="width:28px;height:28px;padding:0;">−</button>
+                <span class="fw-bold text-center" style="min-width:24px;">${item.quantity}</span>
+                <button class="btn btn-sm btn-outline-secondary" onclick="changeQty(${idx}, 1)" style="width:28px;height:28px;padding:0;">+</button>
+            </div>
+            <div class="text-end" style="min-width:70px;">
+                <span class="fw-bold" style="font-size:13px;">${formatCurrency(item.price * item.quantity)}</span>
+            </div>
+            <button class="btn btn-sm btn-outline-danger" onclick="removeItem(${idx})" style="width:28px;height:28px;padding:0;">
+                <i class="bi bi-x"></i>
+            </button>
+        </div>
+    `).join('');
+    
+    document.getElementById('completeSaleBtn').disabled = false;
+    updateTotals();
+}
+
+function changeQty(index, delta) {
+    cart[index].quantity = Math.max(1, cart[index].quantity + delta);
+    renderCart();
+}
+
+function removeItem(index) {
+    cart.splice(index, 1);
+    renderCart();
+}
+
+// ===== TOTALS =====
+function updateTotals() {
+    const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    const discount = parseFloat(document.getElementById('discountInput').value) || 0;
+    const total = Math.max(0, subtotal - discount);
+    
+    document.getElementById('subtotalDisplay').textContent = formatCurrency(subtotal);
+    document.getElementById('discountDisplay').textContent = '- ' + formatCurrency(discount);
+    document.getElementById('totalDisplay').textContent = formatCurrency(total);
+}
+
+document.getElementById('discountInput').addEventListener('input', updateTotals);
+
+// ===== PAYMENT =====
+function togglePayment(btn) {
+    const method = btn.dataset.method;
+    const isActive = btn.classList.contains('active');
+    
+    if (isActive) {
+        btn.classList.remove('active');
+        delete selectedPayments[method];
+    } else {
+        btn.classList.add('active');
+        selectedPayments[method] = { amount: 0, reference: '' };
+    }
+    
+    const details = document.getElementById('paymentDetails');
+    if (Object.keys(selectedPayments).length > 0) {
+        details.style.display = 'block';
+        document.getElementById('paymentRefGroup').style.display = (method === 'mpesa' || method === 'card') ? 'flex' : 'none';
+    } else {
+        details.style.display = 'none';
+    }
+}
+
+document.getElementById('paymentAmount').addEventListener('input', function() {
+    const total = parseFloat(document.getElementById('totalDisplay').textContent.replace(/[^0-9.-]+/g, '')) || 0;
+    const received = parseFloat(this.value) || 0;
+    const change = received - total;
+    
+    const changeInfo = document.getElementById('changeInfo');
+    const changeAmount = document.getElementById('changeAmount');
+    
+    if (change >= 0) {
+        changeInfo.classList.remove('d-none');
+        changeAmount.textContent = formatCurrency(change);
+    } else {
+        changeInfo.classList.add('d-none');
+    }
+});
+
+// ===== COMPLETE SALE =====
+function completeSale() {
+    const total = parseFloat(document.getElementById('totalDisplay').textContent.replace(/[^0-9.-]+/g, '')) || 0;
+    const discount = parseFloat(document.getElementById('discountInput').value) || 0;
+    
+    if (cart.length === 0) {
+        alert('Cart is empty!');
+        return;
+    }
+    
+    if (Object.keys(selectedPayments).length === 0) {
+        alert('Select at least one payment method!');
+        return;
+    }
+    
+    const payments = Object.entries(selectedPayments).map(([method]) => {
+        let amount = total;
+        if (Object.keys(selectedPayments).length > 1) {
+            amount = parseFloat(document.getElementById('paymentAmount').value) || total;
+        }
+        const ref = document.getElementById('paymentRef').value || '';
+        return { method, amount, reference: ref };
+    });
+    
+    const customerId = document.getElementById('customerSelect').value;
+    
+    const payload = {
+        items: cart.map(item => ({
+            product_id: item.product_id,
+            quantity: item.quantity,
+            price: item.price,
+        })),
+        payments: payments,
+        discount: discount,
+        customer_id: customerId || null,
+        branch_id: '{{ request.user.branch_id|default:"" }}',
+    };
+    
+    const btn = document.getElementById('completeSaleBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Processing...';
+    
+    fetch('/sales/quick-sale/complete/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}',
+        },
+        body: JSON.stringify(payload),
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById('receiptNumber').textContent = data.receipt_number;
+            const paymentAmount = parseFloat(document.getElementById('paymentAmount').value) || total;
+            const change = paymentAmount - data.total;
+            document.getElementById('receiptChange').textContent = formatCurrency(Math.max(0, change));
+            document.getElementById('receiptPrintBtn').href = '/sales/' + data.sale_id + '/receipt/';
+            
+            var modal = new bootstrap.Modal(document.getElementById('receiptModal'));
+            modal.show();
+        } else {
+            alert('Error: ' + data.error);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check-circle me-1"></i> Complete Sale';
+        }
+    })
+    .catch(err => {
+        alert('Network error: ' + err);
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check-circle me-1"></i> Complete Sale';
+    });
+}
+
+function startNewSale() {
+    cart = [];
+    selectedPayments = {};
+    document.getElementById('discountInput').value = 0;
+    document.getElementById('paymentAmount').value = '';
+    document.getElementById('paymentRef').value = '';
+    document.getElementById('changeInfo').classList.add('d-none');
+    document.querySelectorAll('.payment-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('paymentDetails').style.display = 'none';
+    document.getElementById('completeSaleBtn').disabled = true;
+    document.getElementById('completeSaleBtn').innerHTML = '<i class="bi bi-check-circle me-1"></i> Complete Sale';
+    
+    bootstrap.Modal.getInstance(document.getElementById('receiptModal'))?.hide();
+    renderCart();
+    document.getElementById('productSearch').focus();
+}
+
+// ===== INIT =====
+renderProducts('');
+</script>
+{% endblock %}

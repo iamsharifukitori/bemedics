@@ -17,4 +17,5 @@ urlpatterns = [
     path('manufacturers/', views.manufacturer_list, name='manufacturer_list'),
     path('export-csv/', views.product_export_csv, name='product_export_csv'),
     path('import-csv/', views.product_import_csv, name='product_import_csv'),
+    path('<int:pk>/unit-info/', views.product_unit_info, name='product_unit_info'),
 ]

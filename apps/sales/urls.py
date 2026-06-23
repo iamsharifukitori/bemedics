@@ -17,4 +17,7 @@ urlpatterns = [
     path('invoices/<int:pk>/', views.invoice_detail, name='invoice_detail'),
     path('invoices/<int:pk>/print/', views.invoice_print, name='invoice_print'),
     path('invoices/<int:pk>/proforma/', views.proforma_print, name='proforma_print'),
+    path('quick-sale/', views.quick_sale, name='quick_sale'),
+    path('quick-sale/load-product/', views.quick_sale_load_product, name='quick_sale_load_product'),
+    path('quick-sale/complete/', views.quick_sale_complete, name='quick_sale_complete'),
 ]

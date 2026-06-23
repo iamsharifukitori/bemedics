@@ -8,17 +8,20 @@ class ProductForm(forms.ModelForm):
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Product name'}),
             'barcode': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Scan or type barcode'}),
-            'category': forms.Select(attrs={'class': 'form-select'}),
             'subcategory': forms.Select(attrs={'class': 'form-select'}),
             'brand': forms.Select(attrs={'class': 'form-select'}),
             'manufacturer': forms.Select(attrs={'class': 'form-select'}),
-            'unit': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. pcs, box, bottle'}),
-            'pack_size': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '1'}),
+            'selling_unit': forms.Select(attrs={'class': 'form-select'}),
+            'purchase_unit': forms.Select(attrs={'class': 'form-select'}),
+            'units_per_purchase_unit': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'step': '1', 'placeholder': '1'}),
             'selling_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.50', 'placeholder': '0.00'}),
             'cost_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.50', 'placeholder': '0.00'}),
             'alert_quantity': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '10'}),
-            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Optional description...'}),
+            'image': forms.FileInput(attrs={'class': 'form-control'}),
+            'is_prescription_only': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'has_expiry': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'default_supplier': forms.Select(attrs={'class': 'form-select'}),
         }
     
     def __init__(self, *args, **kwargs):

@@ -11,10 +11,20 @@
         <div class="card-body p-3">
             <form method="post">
                 {% csrf_token %}
+                
+                <!-- Unit info help -->
+                <div class="alert alert-info py-2 mb-3 small" id="unitHelp" style="display:none;">
+                    <i class="bi bi-info-circle me-1"></i>
+                    <span id="unitHelpText">All quantities are in selling units.</span>
+                </div>
+
                 {% for field in form %}
                 <div class="mb-2">
                     <label class="form-label small fw-bold">{{ field.label }}</label>
                     {{ field }}
+                    {% if field.help_text %}
+                    <small class="text-muted">{{ field.help_text }}</small>
+                    {% endif %}
                     {% if field.errors %}
                     <div class="text-danger small">{{ field.errors }}</div>
                     {% endif %}
@@ -29,4 +39,40 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var productField = document.querySelector('[name=product]');
+    var unitHelp = document.getElementById('unitHelp');
+    var unitHelpText = document.getElementById('unitHelpText');
+
+    if (productField) {
+        productField.addEventListener('change', function() {
+            var opt = this.options[this.selectedIndex];
+            if (opt && opt.value) {
+                // Fetch product unit info via API
+                fetch('/products/' + opt.value + '/unit-info/')
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            unitHelp.style.display = 'block';
+                            if (data.is_multi_unit) {
+                                unitHelpText.innerHTML = 'This product is sold in <strong>' + data.selling_unit + 's</strong>. Enter quantities in <strong>' + data.selling_unit + 's</strong>. 1 ' + data.purchase_unit + ' = ' + data.per_unit + ' ' + data.selling_unit + 's.';
+                            } else {
+                                unitHelpText.innerHTML = 'Single-unit product. 1 ' + data.purchase_unit + ' = 1 ' + data.selling_unit + '. Enter quantity as units.';
+                            }
+                        }
+                    })
+                    .catch(function() {
+                        unitHelp.style.display = 'none';
+                    });
+            } else {
+                unitHelp.style.display = 'none';
+            }
+        });
+    }
+});
+</script>
 {% endblock %}

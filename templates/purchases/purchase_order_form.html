@@ -94,8 +94,17 @@
                             <select name="product" class="form-select form-select-sm" required>
                                 <option value="">Select product...</option>
                                                                 {% for p in item_form.fields.product.queryset %}
-                                <option value="{{ p.id }}" data-brand="{{ p.brand.name }}">{{ p.name }} ({{ p.brand.name }})</option>
-                                {% endfor %}
+                                                                <option value="{{ p.id }}" 
+                                                                    data-brand="{{ p.brand.name }}"
+                                                                    data-purchase-unit="{{ p.get_purchase_unit_display }}"
+                                                                    data-selling-unit="{{ p.get_selling_unit_display }}"
+                                                                    data-per-unit="{{ p.units_per_purchase_unit|floatformat:"0" }}"
+                                                                    data-selling-price="{{ p.selling_price }}"
+                                                                    data-multi="{{ p.is_multi_unit|yesno:"true,false" }}">
+                                                                    {{ p.name }} ({{ p.brand.name }})
+                                                                    {% if p.is_multi_unit %}— {{ p.purchase_unit_label }}{% endif %}
+                                                                </option>
+                                                                {% endfor %}
                             </select>
                         </div>
                         <div class="col-4 col-md-2">
@@ -255,12 +264,26 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
 
-        // Pre-fill cost if product has data-cost attribute (optional enhancement)
+                // Show unit info when product is selected and pre-fill cost hint
         var sel = clone.querySelector('select[name="product"]');
         sel.addEventListener('change', function() {
-            var selectedOption = sel.options[sel.selectedIndex];
-            // Optionally could pre-fill from product cost price if available
-            // (backend currently doesn't send cost in option, but placeholder for future)
+            var opt = sel.options[sel.selectedIndex];
+            var isMulti = opt.dataset.multi === 'true';
+            var perUnit = parseInt(opt.dataset.perUnit) || 1;
+            var purchaseUnit = opt.dataset.purchaseUnit || 'pcs';
+            var sellingUnit = opt.dataset.sellingUnit || 'pcs';
+            var sellingPrice = parseFloat(opt.dataset.sellingPrice) || 0;
+            
+            if (isMulti) {
+                // Show unit conversion info below the select
+                var infoEl = clone.querySelector('.unit-info') || document.createElement('small');
+                infoEl.className = 'unit-info text-info d-block mt-1';
+                infoEl.innerHTML = '<i class="bi bi-arrow-left-right me-1"></i>1 ' + purchaseUnit + ' = ' + perUnit + ' ' + sellingUnit + 's &nbsp;|&nbsp; Selling: TSH ' + formatNum(sellingPrice) + '/' + sellingUnit;
+                sel.parentNode.appendChild(infoEl);
+            } else {
+                var existingInfo = clone.querySelector('.unit-info');
+                if (existingInfo) existingInfo.remove();
+            }
         });
 
         itemsContainer.appendChild(clone);

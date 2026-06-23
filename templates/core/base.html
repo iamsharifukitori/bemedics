@@ -41,8 +41,11 @@
             </a>
             
             <div class="sidebar-section-title">Point of Sale</div>
-            <a href="{% url 'sales:pos' %}" class="sidebar-nav-item text-decoration-none">
+                        <a href="{% url 'sales:pos' %}" class="sidebar-nav-item text-decoration-none">
                 <i class="bi bi-cart3"></i> POS Register
+            </a>
+            <a href="{% url 'sales:quick_sale' %}" class="sidebar-nav-item text-decoration-none">
+                <i class="bi bi-pencil-square"></i> Quick Sale
             </a>
             
             <div class="sidebar-section-title">Inventory</div>
@@ -167,8 +170,11 @@
             </a>
             
             <div class="sidebar-section-title">POS &amp; Sales</div>
-            <a href="{% url 'sales:pos' %}" class="sidebar-nav-item text-decoration-none" data-bs-dismiss="offcanvas">
+                        <a href="{% url 'sales:pos' %}" class="sidebar-nav-item text-decoration-none" data-bs-dismiss="offcanvas">
                 <i class="bi bi-cart3"></i> POS Register
+            </a>
+            <a href="{% url 'sales:quick_sale' %}" class="sidebar-nav-item text-decoration-none" data-bs-dismiss="offcanvas">
+                <i class="bi bi-pencil-square"></i> Quick Sale
             </a>
             <a href="{% url 'sales:sale_list' %}" class="sidebar-nav-item text-decoration-none" data-bs-dismiss="offcanvas">
                 <i class="bi bi-receipt"></i> Sales History

@@ -57,7 +57,7 @@ def pos_load_product(request):
         total_stock = sum(b.quantity for b in batches)
         
         return JsonResponse({
-            'success': True,
+'success': True,
             'product': {
                 'id': product.id,
                 'name': product.name,
@@ -66,6 +66,10 @@ def pos_load_product(request):
                 'stock': total_stock,
                 'is_prescription': product.is_prescription_only,
                 'image': product.image.url if product.image else '',
+                'selling_unit': product.get_selling_unit_display(),
+                'purchase_unit': product.get_purchase_unit_display(),
+                'per_unit': float(product.units_per_purchase_unit),
+                'is_multi_unit': product.is_multi_unit,
             }
         })
     except Product.DoesNotExist:
@@ -409,3 +413,204 @@ def sale_delete(request, pk):
             messages.error(request, f'Error deleting sale: {str(e)}')
     
     return render(request, 'sales/sale_confirm_delete.html', {'sale': sale})
+
+
+# ===== QUICK SALE (Manual Entry) =====
+
+@login_required
+def quick_sale(request):
+    """Manual sale entry form for non-POS environments."""
+    branch = request.user.branch if not request.user.is_owner else None
+    customers = CreditCustomer.objects.filter(is_active=True)
+    products_json = []
+    for p in Product.objects.filter(is_active=True).only(
+        'id', 'name', 'barcode', 'selling_price', 'selling_unit', 'purchase_unit', 'units_per_purchase_unit'
+    ):
+        products_json.append({
+            'id': p.id,
+            'name': p.name,
+            'barcode': p.barcode,
+            'price': float(p.selling_price),
+            'selling_unit': p.get_selling_unit_display(),
+            'purchase_unit': p.get_purchase_unit_display(),
+            'per_unit': float(p.units_per_purchase_unit),
+            'is_multi_unit': p.is_multi_unit,
+            'purchase_unit_label': p.purchase_unit_label,
+        })
+    return render(request, 'sales/quick_sale.html', {
+        'customers': customers,
+        'branch': branch,
+        'products_json': json.dumps(products_json),
+    })
+
+
+@login_required
+def quick_sale_load_product(request):
+    """AJAX: Load product details for quick sale."""
+    product_id = request.GET.get('product_id', '')
+    branch_id = request.GET.get('branch_id', request.user.branch_id)
+
+    if not request.user.is_owner and not branch_id:
+        branch_id = request.user.branch_id
+
+    try:
+        product = Product.objects.get(id=product_id, is_active=True)
+        batches = StockBatch.objects.filter(
+            product=product,
+            branch_id=branch_id,
+            is_active=True,
+            quantity__gt=0,
+            expiry_date__gte=timezone.now().date()
+        ).order_by('expiry_date')
+
+        total_stock = sum(b.quantity for b in batches)
+
+        return JsonResponse({
+            'success': True,
+            'product': {
+                'id': product.id,
+                'name': product.name,
+                'barcode': product.barcode,
+                'price': float(product.selling_price),
+                'stock': total_stock,
+                'selling_unit': product.get_selling_unit_display(),
+                'purchase_unit': product.get_purchase_unit_display(),
+                'per_unit': float(product.units_per_purchase_unit),
+                'is_multi_unit': product.is_multi_unit,
+                'purchase_unit_label': product.purchase_unit_label,
+                'is_prescription': product.is_prescription_only,
+            }
+        })
+    except Product.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Product not found'})
+
+
+@login_required
+@transaction.atomic
+def quick_sale_complete(request):
+    """Complete a quick sale (manual entry)."""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+
+    try:
+        data = json.loads(request.body)
+        items_data = data.get('items', [])
+        payments_data = data.get('payments', [])
+        discount = Decimal(str(data.get('discount', 0)))
+        customer_id = data.get('customer_id')
+        branch_id = data.get('branch_id', request.user.branch_id)
+
+        if not items_data:
+            return JsonResponse({'success': False, 'error': 'No items in cart'})
+
+        if not payments_data:
+            return JsonResponse({'success': False, 'error': 'No payment method selected'})
+
+        customer = None
+        if customer_id:
+            customer = get_object_or_404(CreditCustomer, pk=customer_id)
+
+        subtotal = Decimal('0')
+        sale_items = []
+
+        for item in items_data:
+            product = get_object_or_404(Product, pk=item['product_id'])
+            quantity = int(item['quantity'])
+            price = Decimal(str(item['price']))
+            item_subtotal = price * quantity
+
+            batches = StockBatch.objects.filter(
+                product=product,
+                branch_id=branch_id,
+                is_active=True,
+                quantity__gt=0,
+                expiry_date__gte=timezone.now().date()
+            ).order_by('expiry_date')
+
+            if not batches.exists():
+                return JsonResponse({'success': False, 'error': f'{product.name} is out of stock!'})
+
+            to_deduct = quantity
+            batch_used = None
+            for batch in batches:
+                if to_deduct <= 0:
+                    break
+                if batch.quantity >= to_deduct:
+                    batch.quantity -= to_deduct
+                    batch_used = batch
+                    to_deduct = 0
+                else:
+                    to_deduct -= batch.quantity
+                    batch.quantity = 0
+                    batch.is_active = False
+                batch.save()
+
+            if to_deduct > 0:
+                return JsonResponse({'success': False, 'error': f'Not enough stock for {product.name}'})
+
+            sale_items.append({
+                'product': product,
+                'batch': batch_used,
+                'quantity': quantity,
+                'price': price,
+                'subtotal': item_subtotal,
+            })
+            subtotal += item_subtotal
+
+        total = subtotal - discount
+
+        sale = Sale.objects.create(
+            branch_id=branch_id,
+            customer=customer,
+            cashier=request.user,
+            subtotal=subtotal,
+            discount=discount,
+            total=total,
+            is_credit_sale=bool(customer),
+        )
+
+        for item in sale_items:
+            SaleItem.objects.create(
+                sale=sale,
+                product=item['product'],
+                batch=item['batch'],
+                quantity=item['quantity'],
+                price=item['price'],
+                subtotal=item['subtotal'],
+            )
+
+        for pmt in payments_data:
+            Payment.objects.create(
+                sale=sale,
+                method=pmt['method'],
+                amount=Decimal(str(pmt['amount'])),
+                reference=pmt.get('reference', ''),
+            )
+
+        if customer:
+            customer.current_balance += total
+            customer.save()
+
+        for item in sale_items:
+            total_qty = sum(
+                b.quantity for b in StockBatch.objects.filter(
+                    product=item['product'], branch_id=branch_id, is_active=True
+                )
+            )
+            if total_qty <= item['product'].alert_quantity:
+                StockAlert.objects.create(
+                    product=item['product'],
+                    branch_id=branch_id,
+                    current_quantity=total_qty,
+                    alert_quantity=item['product'].alert_quantity,
+                )
+
+        return JsonResponse({
+            'success': True,
+            'receipt_number': sale.receipt_number,
+            'sale_id': sale.id,
+            'total': float(total),
+        })
+
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})

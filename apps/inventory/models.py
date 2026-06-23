@@ -7,8 +7,8 @@ class StockBatch(models.Model):
     branch = models.ForeignKey('branches.Branch', on_delete=models.CASCADE)
     batch_number = models.CharField(max_length=100)
     expiry_date = models.DateField()
-    quantity = models.PositiveIntegerField(default=0)
-    purchase_price = models.DecimalField(max_digits=10, decimal_places=2)
+    quantity = models.PositiveIntegerField(default=0, help_text="Quantity in smallest selling units (e.g., tablets)")
+    purchase_price = models.DecimalField(max_digits=10, decimal_places=2, help_text="Cost per smallest selling unit")
     received_date = models.DateField(auto_now_add=True)
     is_active = models.BooleanField(default=True)
 
@@ -17,7 +17,9 @@ class StockBatch(models.Model):
         ordering = ['expiry_date']
 
     def __str__(self):
-        return f"{self.product.name} - {self.batch_number} ({self.quantity} pcs)"
+        product = self.product
+        unit_label = product.get_selling_unit_display() if hasattr(product, 'get_selling_unit_display') else 'pcs'
+        return f"{product.name} - {self.batch_number} ({self.quantity} {unit_label})"
 
     @property
     def is_expired(self):
@@ -30,6 +32,14 @@ class StockBatch(models.Model):
     @property
     def is_expiring_soon(self):
         return 0 < self.days_to_expiry <= 30
+
+    @property
+    def quantity_in_purchase_units(self):
+        """Quantity expressed in purchase units (e.g. boxes)."""
+        upu = self.product.units_per_purchase_unit
+        if upu > 1:
+            return self.quantity / float(upu)
+        return float(self.quantity)
 
 class StockAlert(models.Model):
     product = models.ForeignKey('products.Product', on_delete=models.CASCADE, related_name='alerts')

@@ -51,12 +51,20 @@
         <div class="list-group-item list-group-item-action p-2">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
-                    <strong>{{ stock.product.name }}</strong>
-                    <small class="d-block text-muted">Batch: {{ stock.batch_number }} | {{ stock.branch.name }}</small>
+                                        <strong>{{ stock.product.name }}</strong>
+                    <small class="d-block text-muted">
+                        Batch: {{ stock.batch_number }} | {{ stock.branch.name }}
+                        {% if stock.product.is_multi_unit %}
+                        | <span class="text-info">1 {{ stock.product.get_purchase_unit_display }} = {{ stock.product.units_per_purchase_unit|floatformat:0 }} {{ stock.product.get_selling_unit_display }}s</span>
+                        {% endif %}
+                    </small>
                 </div>
                 <div class="text-end">
-                    <span class="fw-bold d-block">{{ stock.quantity }} pcs</span>
-                    <small class="text-muted">@ TSH {{ stock.purchase_price|floatformat:0 }}</small>
+                    <span class="fw-bold d-block">{{ stock.quantity }} {{ stock.product.get_selling_unit_display }}s</span>
+                    {% if stock.product.is_multi_unit %}
+                    <small class="text-muted">({{ stock.quantity_in_purchase_units|floatformat:1 }} {{ stock.product.get_purchase_unit_display }})</small>
+                    {% endif %}
+                    <small class="d-block text-muted">@ TSH {{ stock.purchase_price|floatformat:0 }}/{{ stock.product.get_selling_unit_display }}</small>
                 </div>
             </div>
             <div class="d-flex justify-content-between align-items-center mt-1">

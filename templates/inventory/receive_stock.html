@@ -308,7 +308,13 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // ============ DATA ============
-    const products = JSON.parse(document.getElementById('productData').textContent);
+    const products = JSON.parse(document.getElementById('productData').textContent).map(p => ({
+        ...p,
+        selling_unit: p.selling_unit || 'pcs',
+        purchase_unit: p.purchase_unit || 'pcs',
+        per_unit: p.per_unit || 1,
+        is_multi_unit: p.is_multi_unit || false,
+    }));
     const receivingList = [];  // { product_id, name, barcode, qty, batch, expiry, cost, unit_cost }
 
     // ============ DOM REFS ============

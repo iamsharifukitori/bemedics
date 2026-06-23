@@ -12,7 +12,7 @@
         </div>
     </div>
 
-    <div class="card mb-3">
+        <div class="card mb-3">
         <div class="card-body p-3">
             <div class="row">
                 <div class="col-4">
@@ -32,14 +32,34 @@
                     <p class="mb-1"><strong>Manufacturer:</strong> {{ product.manufacturer.name }}</p>
                 </div>
             </div>
+            <!-- Unit Info -->
+            <div class="bg-light rounded p-2 mb-2">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="badge bg-info">Sell by: <strong>{{ product.get_selling_unit_display }}</strong></span>
+                    <span class="badge bg-secondary">Buy by: <strong>{{ product.get_purchase_unit_display }}</strong></span>
+                    {% if product.is_multi_unit %}
+                    <span class="badge bg-warning text-dark">1 {{ product.get_purchase_unit_display }} = {{ product.units_per_purchase_unit|floatformat:0 }} {{ product.get_selling_unit_display }}s</span>
+                    {% else %}
+                    <span class="badge bg-success">Single unit</span>
+                    {% endif %}
+                </div>
+                {% if product.is_multi_unit %}
+                <small class="text-muted d-block">
+                    Cost: TSH {{ product.cost_per_purchase_unit|floatformat:2 }}/{{ product.get_purchase_unit_display }} 
+                    (TSH {{ product.cost_price|floatformat:2 }}/{{ product.get_selling_unit_display }}) |
+                    Selling: TSH {{ product.selling_per_purchase_unit|floatformat:2 }}/{{ product.get_purchase_unit_display }} 
+                    (TSH {{ product.selling_price|floatformat:2 }}/{{ product.get_selling_unit_display }})
+                </small>
+                {% endif %}
+            </div>
             <hr>
             <div class="row">
                 <div class="col-6">
-                    <p class="mb-1"><strong>Selling Price:</strong></p>
+                    <p class="mb-1"><strong>Selling Price (per {{ product.get_selling_unit_display }}):</strong></p>
                     <h4 class="text-primary fw-bold">TSH {{ product.selling_price|floatformat:2 }}</h4>
                 </div>
                 <div class="col-6">
-                    <p class="mb-1"><strong>Cost Price:</strong></p>
+                    <p class="mb-1"><strong>Cost Price (per {{ product.get_selling_unit_display }}):</strong></p>
                     <h4 class="text-secondary">TSH {{ product.cost_price|floatformat:2 }}</h4>
                 </div>
             </div>

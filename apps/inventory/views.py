@@ -367,20 +367,21 @@ def receive_stock(request):
 
         return redirect('inventory:stock_list')
 
-    # GET: Render with all active products for client-side search
-    products = Product.objects.filter(is_active=True).select_related('manufacturer').values(
-        'id', 'name', 'barcode', 'selling_price', 'cost_price', 'manufacturer__name'
-    )
-
+        # GET: Render with all active products for client-side search
+    products = Product.objects.filter(is_active=True).select_related('manufacturer')
     product_data = []
     for p in products:
         product_data.append({
-            'id': p['id'],
-            'name': p['name'],
-            'barcode': p['barcode'],
-            'price': float(p['selling_price']),
-            'cost_price': float(p['cost_price'] if p['cost_price'] else 0),
-            'generic': p.get('manufacturer__name') or '',
+            'id': p.id,
+            'name': p.name,
+            'barcode': p.barcode,
+            'price': float(p.selling_price),
+            'cost_price': float(p.cost_price or 0),
+            'generic': p.manufacturer.name if p.manufacturer else '',
+            'selling_unit': p.get_selling_unit_display(),
+            'purchase_unit': p.get_purchase_unit_display(),
+            'per_unit': float(p.units_per_purchase_unit),
+            'is_multi_unit': p.is_multi_unit,
         })
 
     context = {

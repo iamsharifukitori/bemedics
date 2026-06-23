@@ -87,8 +87,32 @@ def product_search(request):
         Q(name__icontains=q) | Q(barcode__icontains=q),
         is_active=True
     )[:20]
-    data = [{'id': p.id, 'name': p.name, 'barcode': p.barcode, 'price': float(p.selling_price)} for p in products]
+    data = [{
+        'id': p.id, 'name': p.name, 'barcode': p.barcode, 'price': float(p.selling_price),
+        'selling_unit': p.get_selling_unit_display(),
+        'purchase_unit': p.get_purchase_unit_display(),
+        'per_unit': float(p.units_per_purchase_unit),
+        'is_multi_unit': p.is_multi_unit,
+    } for p in products]
     return JsonResponse({'products': data})
+
+
+@login_required
+def product_unit_info(request, pk):
+    """AJAX: Get unit conversion info for a product."""
+    try:
+        product = Product.objects.get(pk=pk)
+        return JsonResponse({
+            'success': True,
+            'selling_unit': product.get_selling_unit_display(),
+            'purchase_unit': product.get_purchase_unit_display(),
+            'per_unit': float(product.units_per_purchase_unit),
+            'is_multi_unit': product.is_multi_unit,
+            'selling_price': float(product.selling_price),
+            'cost_price': float(product.cost_price),
+        })
+    except Product.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Product not found'})
 
 
 @login_required

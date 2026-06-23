@@ -80,15 +80,35 @@ def purchase_order_receive(request, pk):
                 item.quantity_received += qty_received
                 item.save()
                 
-                # Create stock batch
+                                # Convert purchase units (e.g. boxes) to selling units (e.g. tablets)
+                product = item.product
+                upu = product.units_per_purchase_unit
+                quantity_in_selling_units = int(qty_received * upu)
+                cost_per_selling_unit = item.unit_cost / upu if upu > 1 else item.unit_cost
+
                 StockBatch.objects.create(
-                    product=item.product,
+                    product=product,
                     branch=po.branch,
                     batch_number=batch_no,
                     expiry_date=expiry_date,
-                    quantity=qty_received,
-                    purchase_price=item.unit_cost
+                    quantity=quantity_in_selling_units,
+                    purchase_price=cost_per_selling_unit
                 )
+
+                # Update product cost price as weighted average (optional)
+                total_stock_qty = sum(
+                    sb.quantity for sb in StockBatch.objects.filter(
+                        product=product, branch=po.branch, is_active=True
+                    )
+                )
+                if total_stock_qty > 0:
+                    total_stock_cost = sum(
+                        sb.quantity * sb.purchase_price for sb in StockBatch.objects.filter(
+                            product=product, branch=po.branch, is_active=True
+                        )
+                    )
+                    product.cost_price = total_stock_cost / total_stock_qty
+                    product.save(update_fields=['cost_price'])
                 
                 # Check stock alert
                 total_qty = sum(
